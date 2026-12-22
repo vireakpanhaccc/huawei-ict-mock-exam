@@ -7,168 +7,159 @@ const path = require("path");
 const vm = require("vm");
 
 const ROOT = path.join(__dirname, "..");
+// Load the same files, in the same order, as index.html.
+const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+const files = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]).filter((f) => f !== "js/app.js");
 const ctx = { window: {}, console };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-for (const f of ["bank/exam.js", "bank/part1.js", "bank/part2.js", "bank/part3.js", "bank/part4.js", "js/grade.js"]) {
-  vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
-}
-const BANK = ctx.window.BANK;
+for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
+const EXAM = ctx.window.EXAM;
+const BANK = ctx.window.BANK || {};
 const G = ctx.window.Grade;
-const F = G.FORMAT;
-const SIZES = G.bankSizes(BANK);
 
 let failures = 0, checks = 0;
 const fail = (msg) => { failures++; console.log("FAIL  " + msg); };
 const expect = (cond, msg) => { checks++; if (!cond) fail(msg); };
-const warn = (msg) => console.log("note  " + msg);
-const uniq = (arr, what) => {
-  const seen = new Set();
-  arr.forEach((x) => { if (seen.has(x)) fail(`duplicate ${what}: ${x}`); seen.add(x); });
-};
-// A topic must be one of the quota's names, when the quota names any.
-const topicOk = (part, topic) => { const q = Object.keys(F[part].quota || {}); return !q.length || q.includes(topic); };
+const note = (msg) => console.log("note  " + msg);
 
-// ---------------------------------------------------------------- Part I
-uniq(BANK.part1.map((q) => q.id), "part1 id");
-for (const q of BANK.part1) {
-  if (!q.id) fail(`part1: a question has no id: ${q.q}`);
-  if (!q.q) fail(`${q.id}: no question text`);
-  if (!Array.isArray(q.options) || q.options.length < 2) { fail(`${q.id}: needs at least 2 options`); continue; }
-  if (q.options.length !== 4) warn(`${q.id}: has ${q.options.length} options (most have 4)`);
-  uniq(q.options, `option in ${q.id}`);
-  if (!q.why) fail(`${q.id}: missing why`);
-  if (!topicOk(1, q.topic)) fail(`${q.id}: topic ${q.topic} is not in the Part 1 quota`);
-}
+// ---------------------------------------------------------------- the exam settings
+const DIRS = (EXAM.directions || []).map((d) => d.id);
+const PARTS = G.PARTS;
+expect(PARTS.length > 0, "bank/exam.js has no parts");
+PARTS.forEach((p) => {
+  expect(G.TYPES.includes(p.type), `part ${p.id}: unknown type ${p.type}`);
+  const q = Object.values(p.quota).reduce((s, x) => s + x, 0);
+  if (Object.keys(p.quota).length) expect(q === p.n, `part ${p.id}: quotas add up to ${q}, not ${p.n}`);
+  Object.keys(p.quota).forEach((d) => expect(DIRS.includes(d), `part ${p.id}: quota for unknown direction ${d}`));
+});
+const weightSum = (EXAM.directions || []).reduce((s, d) => s + d.weight, 0);
+if (DIRS.length) expect(weightSum === 100, `direction weights add up to ${weightSum}%`);
+// Each direction's share of the points should match its weighting.
+const totalPts = PARTS.reduce((s, p) => s + p.n * p.pts, 0);
+(EXAM.directions || []).forEach((d) => {
+  const pts = PARTS.reduce((s, p) => s + (p.quota[d.id] || 0) * p.pts, 0);
+  expect(Math.abs(pts / totalPts * 100 - d.weight) < 0.5, `${d.id}: ${pts} of ${totalPts} points is not ${d.weight}%`);
+});
 
-// ---------------------------------------------------------------- Part II
-const P2 = BANK.part2;
-const snapOf = (q) => ({ id: q.id, text: q.text, answers: q.answers, caseSensitive: q.caseSensitive !== false });
-const p2ok = (q, a) => G.checkP2(snapOf(q), a, q);
-uniq(P2.questions.map((q) => q.id), "part2 id");
-for (const q of P2.questions) {
-  if ((q.text.match(/___/g) || []).length !== 1) fail(`${q.id}: needs exactly one ___ blank`);
-  if (!q.answers || !q.answers.length) { fail(`${q.id}: no answers`); continue; }
-  if (q.scenario && !P2.scenarios[q.scenario]) fail(`${q.id}: unknown scenario ${q.scenario}`);
-  if (!topicOk(2, q.topic)) fail(`${q.id}: topic ${q.topic} is not in the Part 2 quota`);
-  if (q.count != null && !q.answers.some((a) => G.parseCount(a) === q.count)) fail(`${q.id}: count ${q.count} is not one of the answers`);
-
-  G.acceptedP2(snapOf(q), q).forEach((a) => expect(p2ok(q, a), `${q.id}: accepted answer "${a}" is marked wrong`));
-  (q.wrong || []).forEach((a) => expect(!p2ok(q, a), `${q.id}: wrong answer "${a}" is marked right`));
-  expect(!p2ok(q, ""), `${q.id}: empty answer accepted`);
-  expect(!p2ok(q, "   "), `${q.id}: blank answer accepted`);
-
-  // Typing the whole command, or the words next to the blank, still counts.
-  const m = /`([^`]*)___([^`]*)`/.exec(q.text);
-  if (m) {
-    expect(p2ok(q, m[1] + q.answers[0] + m[2]), `${q.id}: the whole command with the answer is marked wrong`);
-    expect(p2ok(q, " " + q.answers[0] + "  "), `${q.id}: the answer with spaces around it is marked wrong`);
+// ---------------------------------------------------------------- every question
+Object.keys(BANK).forEach((dir) => expect(DIRS.includes(dir), `bank list "${dir}" is not a direction in bank/exam.js`));
+const ALL = G.allQuestions(BANK);
+const seen = new Set();
+for (const q of ALL) {
+  const at = q.id || `(no id) ${String(q.q).slice(0, 40)}`;
+  if (!q.id) fail(`${at}: no id`);
+  else if (seen.has(q.id)) fail(`${q.id}: id used twice`);
+  seen.add(q.id);
+  if (!G.TYPES.includes(q.type)) { fail(`${at}: type must be tf, single or multi, not ${q.type}`); continue; }
+  if (!q.q || !String(q.q).trim()) fail(`${at}: no question text`);
+  if (!q.why) note(`${at}: no explanation (why)`);
+  if (q.type === "tf") {
+    if (G.tfKey(q.answer) === null) fail(`${at}: answer must be true or false, not ${JSON.stringify(q.answer)}`);
+    if (q.options) fail(`${at}: a true-or-false question has no options`);
+    continue;
   }
-  if (q.count != null) {
-    expect(p2ok(q, `${q.count} times`), `${q.id}: "${q.count} times" is marked wrong`);
-    expect(!p2ok(q, String(q.count + 1)), `${q.id}: ${q.count + 1} is marked right`);
-  }
-}
+  if (!Array.isArray(q.options) || q.options.length < 2) { fail(`${at}: needs at least 2 options`); continue; }
+  if (q.options.length > G.LETTERS.length) fail(`${at}: more than ${G.LETTERS.length} options`);
+  if (new Set(q.options.map((o) => String(o).trim())).size !== q.options.length) fail(`${at}: two options are the same`);
+  const key = G.letters(q.answer);
+  if (!key.length) { fail(`${at}: no answer`); continue; }
+  if (key.some((i) => i < 0 || i >= q.options.length)) { fail(`${at}: answer ${q.answer} is not one of its ${q.options.length} options`); continue; }
+  if (new Set(key).size !== key.length) fail(`${at}: answer ${q.answer} repeats a letter`);
+  if (q.type === "single" && key.length !== 1) fail(`${at}: single answer needs exactly one letter, not ${q.answer}`);
+  if (q.type === "multi" && key.length < 2) note(`${at}: multiple answer with only one right option (${q.answer})`);
+  if (q.type === "multi" && key.length === q.options.length) note(`${at}: every option is right`);
 
-// ---------------------------------------------------------------- Part III
-const P3 = BANK.part3;
-uniq(P3.map((m) => m.id), "part3 id");
-uniq(P3.map((m) => m.meaning), "part3 meaning");
-for (const m of P3) {
-  (m.conflicts || []).forEach((c) => { if (!P3.some((o) => o.id === c)) fail(`${m.id}: unknown conflict ${c}`); });
-  if (!m.items || !m.items.length) fail(`${m.id}: no items`);
-  if (!topicOk(3, m.cat)) fail(`${m.id}: cat ${m.cat} is not in the Part 3 quota`);
-}
-
-// ---------------------------------------------------------------- Part IV
-uniq(BANK.part4.map((s) => s.id), "part4 id");
-for (const s of BANK.part4) {
-  const bugs = s.lines.map((l, i) => ({ ...l, n: i + 1 })).filter((l) => l.bug);
-  if (bugs.length !== F[4].n) fail(`${s.id}: has ${bugs.length} bugs, needs ${F[4].n}`);
-  for (const l of bugs) {
-    const b = l.bug, at = `${s.id}:${l.n}`;
-    const ok = (a) => G.checkFix(b, a, l.code);
-    if (!b.why) fail(`${at} missing why`);
-    if (G.canonCode(b.fix) === G.canonCode(l.code)) fail(`${at} fix is the same as the bug`);
-    expect(ok(b.fix), `${at} model fix is NOT accepted: ${b.fix}`);
-    expect(ok("  " + b.fix.trim() + "  "), `${at} model fix with spaces not accepted`);
-    expect(ok(`${l.n}: ${b.fix.trim()}`) && ok(`Line ${l.n}: ${b.fix.trim()}`), `${at} "N: fix" form not accepted`);
-    expect(!ok(l.code), `${at} buggy line IS accepted: ${l.code}`);
-    const wrong = new Set((b.wrong || []).map(G.canonCode));
-    (b.alts || []).forEach((a) => {
-      expect(ok(a), `${at} alternative is NOT accepted: ${a}`);
-      if (G.canonCode(a) === G.canonCode(l.code)) fail(`${at} alternative is the buggy line: ${a}`);
-      if (wrong.has(G.canonCode(a))) fail(`${at} listed as both right and wrong: ${a}`);
-    });
-    (b.wrong || []).forEach((w) => expect(!ok(w), `${at} wrong fix IS accepted: ${w}`));
+  // Shuffling keeps the right options right: 50 shuffles, each marked with the key and without it.
+  for (let i = 0; i < 50; i++) {
+    const s = G.snap(q);
+    const want = G.keyOf(q).map ? G.keyOf(q).map((k) => q.options[k]).sort() : [q.options[G.keyOf(q)]];
+    const got = (Array.isArray(s.correct) ? s.correct : [s.correct]).map((k) => s.options[k]).sort();
+    expect(JSON.stringify(got) === JSON.stringify(want), `${at}: shuffle moved the answer`);
+    expect(G.check(s, s.correct), `${at}: the key is marked wrong`);
+    if (q.type === "multi") {
+      expect(!G.check(s, s.correct.slice(1)), `${at}: part of the answer is marked right`);
+      const extra = s.options.map((_, k) => k).find((k) => !s.correct.includes(k));
+      if (extra !== undefined) expect(!G.check(s, s.correct.concat(extra)), `${at}: an extra option is marked right`);
+    } else {
+      expect(!G.check(s, (s.correct + 1) % s.options.length), `${at}: a wrong option is marked right`);
+    }
+    if (failures > 30) break;
   }
 }
+expect(!G.check({ type: "tf", correct: false }, undefined), "an unanswered true-or-false question is marked right");
+expect(G.check({ type: "tf", correct: false }, false), "False is not accepted as an answer");
 
 // ---------------------------------------------------------------- enough questions?
-const need = { 1: F[1].n, 2: F[2].n, 3: F[3].n + (F[3].distractors || 0), 4: 1 };
-[1, 2, 3, 4].forEach((p) => {
-  if (!SIZES[p]) warn(`Part ${p}: no questions yet (left out of the exam)`);
-  else if (SIZES[p] < need[p]) warn(`Part ${p}: ${SIZES[p]} in the bank, a full exam needs ${need[p]}`);
+const have = (type, dir) => ALL.filter((q) => q.type === type && (!dir || q.dir === dir)).length;
+// How many of them can be in one exam: questions that share a group count once.
+const slots = (type, dir) => {
+  const list = ALL.filter((q) => q.type === type && (!dir || q.dir === dir));
+  return list.filter((q) => !q.group).length + new Set(list.filter((q) => q.group).map((q) => q.group)).size;
+};
+PARTS.forEach((p) => {
+  if (!have(p.type)) { note(`${p.name}: no questions yet (left out of the exam)`); return; }
+  Object.keys(p.quota).forEach((d) => {
+    if (have(p.type, d) < p.quota[d]) note(`${p.name}: ${have(p.type, d)} ${d} questions, an exam needs ${p.quota[d]}`);
+  });
 });
 
 // ---------------------------------------------------------------- exam building
-const ready = [1, 2, 3, 4].filter((p) => SIZES[p] > 0);
-for (let i = 0; i < 500; i++) {
-  const att = G.build(BANK, { minutes: 75 });
+const ready = PARTS.filter((p) => have(p.type)).map((p) => p.id);
+for (let i = 0; i < 500 && failures <= 30; i++) {
+  const att = G.build(BANK, { minutes: 60 });
   expect(JSON.stringify(att.parts) === JSON.stringify(ready), "exam: parts " + JSON.stringify(att.parts));
-  if (att.q.p1) {
-    if (att.q.p1.length !== Math.min(F[1].n, SIZES[1])) fail("exam: part1 size " + att.q.p1.length);
-    const quota = F[1].quota || {};
-    Object.keys(quota).forEach((t) => {
-      const have = BANK.part1.filter((q) => q.topic === t).length;
-      const got = att.q.p1.filter((q) => q.topic === t).length;
-      if (got < Math.min(quota[t], have)) fail(`exam: part1 topic ${t} got ${got} of ${quota[t]}`);
+  const ids = new Set(), groups = new Set();
+  att.parts.forEach((id) => {
+    const p = G.part(id), list = att.q[id];
+    expect(list.length === Math.min(p.n, slots(p.type)), `exam: ${p.name} has ${list.length} questions, expected ${Math.min(p.n, slots(p.type))} (a group shared with another question type can block questions)`);
+    list.forEach((q) => {
+      expect(q.type === p.type, `exam: ${q.id} (${q.type}) in ${p.name}`);
+      expect(!ids.has(q.id), `exam: ${q.id} twice`); ids.add(q.id);
+      const g = ALL.find((x) => x.id === q.id).group;
+      if (g) { expect(!groups.has(g), `exam: group ${g} twice`); groups.add(g); }
     });
-    const groups = att.q.p1.map((q) => BANK.part1.find((b) => b.id === q.id).group).filter(Boolean);
-    uniq(groups, "part1 group in one exam");
-    att.q.p1.forEach((q) => {
-      const orig = BANK.part1.find((b) => b.id === q.id);
-      if (q.options[q.correct] !== orig.options[0]) fail(`exam: ${q.id} correct index wrong after shuffle`);
+    Object.keys(p.quota).forEach((d) => {
+      const got = list.filter((q) => q.dir === d).length;
+      expect(got >= Math.min(p.quota[d], slots(p.type, d)), `exam: ${p.name} has ${got} ${d}, quota ${p.quota[d]} (a group shared with another question type can block questions)`);
     });
-  }
-  if (att.q.p2 && att.q.p2.length !== Math.min(F[2].n, SIZES[2])) fail("exam: part2 size " + att.q.p2.length);
-  if (att.q.p3) {
-    const ids = att.q.p3.choices.map((c) => c.key);
-    P3.forEach((m) => (m.conflicts || []).forEach((c) => {
-      if (ids.includes(m.id) && ids.includes(c)) fail(`exam: conflicting meanings ${m.id} + ${c}`);
-    }));
-  }
-  const want = (att.q.p1 || []).length + (att.q.p2 || []).length + (att.q.p3 ? att.q.p3.items.length : 0) + (att.q.p4 ? F[4].n : 0);
-  if (att.order.length !== want) fail(`exam: numbering ${att.order.length} vs ${want}`);
-  if (failures > 20) break;
+  });
+  expect(att.order.length === att.parts.reduce((s, id) => s + att.q[id].length, 0), "exam: numbering");
+}
+// Practice sets: one direction, at most 10.
+for (const p of PARTS) for (const d of DIRS) {
+  const att = G.build(BANK, { kind: "practice", parts: [p.id], dir: d, n: 10 });
+  if (!have(p.type, d)) { expect(att.parts.length === 0, `practice ${p.name}/${d}: built from nothing`); continue; }
+  expect(att.q[p.id].length === Math.min(10, slots(p.type, d)), `practice ${p.name}/${d}: size`);
+  expect(att.q[p.id].every((q) => q.dir === d), `practice ${p.name}/${d}: other direction`);
 }
 
 // ---------------------------------------------------------------- marking a full exam
 {
-  const att = G.build(BANK, { minutes: 75 });
-  if (att.q.p1) att.q.p1.forEach((q) => { att.a.p1[q.id] = q.correct; });
-  if (att.q.p2) att.q.p2.forEach((q) => { att.a.p2[q.id] = q.answers[0]; });
-  if (att.q.p3) att.q.p3.items.forEach((it) => { att.a.p3[it.id] = it.answer; });
-  if (att.q.p4) {
-    Object.keys(att.q.p4.bugs).map(Number).forEach((n, i) => { att.a.p4[i] = { line: String(n), why: "because", fix: att.q.p4.bugs[n].fix }; });
-    att.p4self = att.p4self.map(() => true);
-  }
-  const r = G.grade(BANK, att);
+  const att = G.build(BANK, { minutes: 60 });
+  att.parts.forEach((id) => att.q[id].forEach((q) => { att.a[q.id] = Array.isArray(q.correct) ? q.correct.slice() : q.correct; }));
+  const r = G.grade(att);
   expect(r.total === r.max, `perfect exam scored ${r.total}/${r.max}`);
-
-  if (att.q.p4) {
-    att.p4self = att.p4self.map(() => null);
-    const r2 = G.grade(BANK, att);
-    expect(r2.total === r.max - F[4].n && r2.pending === F[4].n, `pending self-marks: got ${r2.total}, pending ${r2.pending}`);
-    att.a.p4[1] = { ...att.a.p4[0] }; // a line number used twice must not score twice
-    expect(!G.grade(BANK, att).p4.rows[1].lineOk, "duplicate line number scored twice");
+  if (att.parts.length === PARTS.length && PARTS.every((p) => have(p.type) >= p.n)) {
+    expect(r.max === totalPts, `full exam is out of ${r.max}, not ${totalPts}`);
   }
-
-  expect(G.grade(BANK, G.build(BANK, { minutes: 75 })).total === 0, "an unanswered exam scored more than 0");
+  // Disputes never change the score and count only answers marked wrong.
+  const first = att.order[0];
+  if (first) {
+    const q = G.findQ(att, first.key);
+    att.a[q.id] = q.type === "tf" ? !q.correct : q.type === "multi" ? q.correct.slice(1) : (q.correct + 1) % q.options.length;
+    att.disputes = { [q.id]: true, "no-such-question": true };
+    const rd = G.grade(att);
+    const pts = att.pts[first.part];
+    expect(rd.total === r.total - pts, `disputed exam: score ${rd.total}`);
+    expect(rd.disputed.length === 1 && rd.ifDisputesRight === r.total, `disputes: ${JSON.stringify(rd.disputed)}`);
+  }
+  expect(G.grade(G.build(BANK, { minutes: 60 })).total === 0, "an unanswered exam scored more than 0");
 }
 
-const total = SIZES[1] + SIZES[2] + SIZES[3] + SIZES[4];
+const by = (t) => ALL.filter((q) => q.type === t).length;
+const byDir = DIRS.map((d) => `${d} ${ALL.filter((q) => q.dir === d).length}`).join(", ");
 console.log(failures ? `\n${failures} problem(s) found.` :
-  `OK  bank: ${SIZES[1]} MCQ, ${SIZES[2]} fill-ins, ${SIZES[3]} matching meanings, ${SIZES[4]} debug listings (${total} entries); ` +
+  `OK  bank: ${ALL.length} questions (${by("tf")} true/false, ${by("single")} single, ${by("multi")} multiple; ${byDir}); ` +
   `${checks} checks passed; 500 exams built.`);
 process.exit(failures ? 1 : 0);

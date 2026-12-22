@@ -1,42 +1,47 @@
 # Huawei ICT Competition · Computing Track – Mock Exam
 
-A timed practice exam for the Huawei ICT Competition (Computing Track), laid out like an online quiz.
+A timed practice exam in the format of the **Preliminary Stage** written exam of the Huawei ICT Competition 2026–2027 (Practice Competition, Computing Track), laid out like an online quiz.
+
+**Take it here: https://vireakpanhaccc.github.io/huawei-ict-mock-exam/**
 
 **Status:** the question bank is empty. The home page says so and the Start button stays off until questions are added.
 
-| Part | Type | Questions | Points |
+## Format
+
+From the exam outline: written exam, 60 minutes, 60 questions, 1000 points, with true-or-false, single-answer and multiple-answer questions.
+
+| Part | Question type | Questions | Points each | Points |
+|---|---|---|---|---|
+| I | True or false | 20 | 10 | 200 |
+| II | Single answer | 25 | 20 | 500 |
+| III | Multiple answer | 15 | 20 | 300 |
+| | **Total** | **60** | | **1000** |
+
+| Direction | Weighting | Questions | Points |
 |---|---|---|---|
-| I | Multiple choice | 10 × 2 | 20 |
-| II | Fill in the blanks | 10 × 3 | 30 |
-| III | Matching | 10 × 2 | 20 |
-| IV | Error debugging: a listing with 10 errors | 10 × 3 | 30 |
+| openEuler | 50% | 30 | 500 |
+| openGauss | 30% | 18 | 300 |
+| Kunpeng Application Developer | 20% | 12 | 200 |
 
-The parts, topics, points, time limit and exam rules are set in `bank/exam.js`.
+The outline gives only the total, not the points for each question type or the number of each type. The split above is this mock's choice: it adds up to 60 questions and 1000 points and gives each direction exactly its weighting. Change it in `bank/exam.js`.
 
-- **Mock exam**: all parts, timer, flags, autosave, auto-submit at 0:00. A part with no questions yet is left out.
-- **Practice**: one part at a time, no timer, check each answer and read why.
-- Every attempt draws new questions from the bank and shuffles the options.
-- Part IV: the line number and the corrected code are marked automatically. After you submit, you compare your explanation with the model answer and mark it yourself.
+- **Mock exam**: 60 minutes by default, flags, autosave, auto-submit at 0:00. A part with no questions yet is left out.
+- **Multiple answer**: scores only when you choose exactly the right options. There are no part marks.
+- **Practice**: one question type at a time, 10 questions per set, optionally one direction, no timer. Check each answer and read why.
+- Every attempt draws new questions and shuffles the options. Options such as "All of the above" stay in place.
+- **Results**: score by question type and by direction.
+- **Disputes**: if you think the answer key is wrong, press **I think the answer key is wrong**. The official score doesn't change. The results page shows what the score would be, and **Copy** gives you a list of those questions to get checked.
 - Scores are saved in the browser only. Nothing is sent anywhere.
-
-## How typed answers are marked
-
-- **Same command, different spelling.** For a blank inside code, quotes and spacing that the shell ignores don't matter: `'{}'` = `{}`, `2> x` = `2>x`.
-- **Extra words.** Typing the whole command, or the words next to the blank, is fine.
-- **Numbers.** `3`, `three`, `3 times` and `once` are all read as numbers (questions with `count`).
-- **Options.** For questions with `opts`, command options can come in any order: `-sh`, `-hs`, `-s -h`.
-- **Other correct answers** are listed in the bank (`alts`), and answers that look right but aren't are listed too (`wrong`).
-- **Part IV pieces.** Writing only the corrected part of a line counts if it covers everything that changed.
-- **Disputes.** If you think an answer marked wrong is right, press **I think my answer is also right**. The official score doesn't change. The results page shows what the score would be, and **Copy** gives you a list of the disputed answers to get checked.
+- Certification bonus points (up to +200 in the real Preliminary Stage) are not part of the mock score.
 
 ## Run it
 
 Open `index.html` in a browser. No server or build step is needed.
 
-## Add or change questions
+## Add questions
 
-1. `bank/exam.js`: the exam's name, time limits, permitted materials, rules, and for each part its name, topics, number of questions, points and topic quota.
-2. `bank/part1.js` … `bank/part4.js`: the questions, one file per part. The comment at the top of each file shows the format. In Part I the first option is always the correct one; the app shuffles them.
+- `bank/exam.js`: the format (parts, points, time, rules, directions and their quotas).
+- `bank/openeuler.js`, `bank/opengauss.js`, `bank/kunpeng.js`: the questions for each direction. The comment at the top of `bank/openeuler.js` shows the format. Answers are written as letters, as in most question sources: `answer: "B"`, `answer: "ACD"`; true-or-false questions use `answer: true` or `answer: false`.
 
 After editing, run:
 
@@ -44,10 +49,8 @@ After editing, run:
 node tools/check-bank.js
 ```
 
-It checks the format of every question, that the marking accepts every answer and alternative in the bank and rejects every answer listed as wrong, and builds 500 exams to check the topic quotas.
+It checks every question (ids, types, answer letters, duplicate options), checks that shuffling never moves the answer, and builds 500 exams to check the direction quotas.
 
-## Host it on GitHub Pages
+## Hosting
 
-1. Push this folder to a GitHub repository (it must be public on a free account).
-2. In the repository, go to **Settings → Pages**, pick **Deploy from a branch**, and choose `main` and `/ (root)`.
-3. The site appears at `https://<username>.github.io/<repository>/`.
+The site is published with GitHub Pages by `.github/workflows/pages.yml` on every push to `main`.
