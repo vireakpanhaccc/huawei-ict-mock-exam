@@ -68,7 +68,7 @@
   // The question as saved in an attempt: options shuffled, and the key moved with them.
   function snap(q) {
     var s = { id: q.id, type: q.type, dir: q.dir, area: q.area || "", q: q.q, code: q.code || "", why: q.why || "",
-      lesson: q.lesson || "" };
+      lesson: q.lesson || "", src: q.src || "" };
     if (q.type === "tf") { s.correct = tfKey(q.answer); return s; }
     var order = keepsOrder(q) ? range(q.options.length) : shuffle(range(q.options.length));
     var key = keyOf(q);

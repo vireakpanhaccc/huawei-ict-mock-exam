@@ -4,7 +4,15 @@ A timed practice exam in the format of the **Preliminary Stage** written exam of
 
 **Take it here: https://vireakpanhaccc.github.io/huawei-ict-mock-exam/**
 
-**Status:** 260 openEuler questions (course chapters 1–5) with 46 visual lessons. openGauss and Kunpeng have no questions yet, so for now every exam question comes from openEuler.
+**Status:** 850 questions and 107 visual lessons, all at Preliminary (HCIA) level:
+
+| Direction | Questions | Of which from a mock exam | Visual lessons | Sources |
+|---|---|---|---|---|
+| openEuler | 428 | 62 (HCIA-openEuler mock) | 67 | course PDFs v1–v3 (chapters 1–7) + chapter 8 for outline items the slides don't cover |
+| openGauss | 299 | 42 (HCIA-openGauss V2.0 mock) | 28 | the outline's HCIA items + the mock exam |
+| Kunpeng Application Developer | 123 | — | 12 | the course summary (Kunpeng.txt) + the outline's HCIA items |
+
+Questions taken from a mock exam carry an "HCIA-… mock exam" badge in practice and on the results page. Where a mock's answer key was wrong (openEuler Q12, Q18, Q35, Q38, Q43, Q52; openGauss Q22, Q33), the question uses the right answer and its explanation says what was changed. Facts were checked on real systems where possible: openEuler 24.03 LTS SP1 and openGauss 7.0 in containers, GCC 12 on aarch64.
 
 ## Format
 
@@ -44,7 +52,7 @@ Open `index.html` in a browser. No server or build step is needed.
 
 - `bank/exam.js`: the format (parts, points, time, rules, directions and their quotas).
 - `bank/openeuler.js`, `bank/opengauss.js`, `bank/kunpeng.js`: the questions for each direction. The comment at the top of `bank/openeuler.js` shows the format. Answers are written as letters, as in most question sources: `answer: "B"`, `answer: "ACD"`; true-or-false questions use `answer: true` or `answer: false`. `lesson: "id"` links a question to its visual lesson.
-- `bank/visual-openeuler.js`: the visual lessons and chapters for openEuler. `js/visual.js` draws them; the comment at its top lists the diagram types. A new direction gets its own `bank/visual-<direction>.js`, loaded in `index.html`.
+- `bank/visual-openeuler.js`, `bank/visual-opengauss.js`, `bank/visual-kunpeng.js`: the visual lessons and chapters for each direction. `js/visual.js` draws them; the comment at its top lists the diagram types. A new direction gets its own `bank/visual-<direction>.js`, loaded in `index.html`.
 
 After editing, run:
 

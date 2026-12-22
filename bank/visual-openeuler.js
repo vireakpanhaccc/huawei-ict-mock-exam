@@ -1,12 +1,17 @@
-// Visual lessons for openEuler (HCIA level, Preliminary Stage), chapters 1–5 of the course.
-// Every fact comes from the course slides and notes (openEulerv1.pdf, openEulerv2.pdf).
+// Visual lessons for openEuler (HCIA level, Preliminary Stage), chapters 1–7 of the course, plus
+// chapter 8 for HCIA items in the exam outline that the slides don't cover (memory, processes, networks).
+// Every fact comes from the course slides and notes (openEulerv1.pdf, v2, v3) or the HCIA-openEuler
+// mock exam, and was checked on openEuler 24.03 LTS SP1 where the slides were unclear.
 // A question links to a lesson with lesson: "id". The block types are described in js/visual.js.
 window.CHAPTERS = (window.CHAPTERS || []).concat([
   { id: "oe1", dir: "openEuler", title: "1 · OS for the AI era" },
   { id: "oe2", dir: "openEuler", title: "2 · Getting started with openEuler" },
   { id: "oe3", dir: "openEuler", title: "3 · The command line" },
   { id: "oe4", dir: "openEuler", title: "4 · System configuration" },
-  { id: "oe5", dir: "openEuler", title: "5 · Storage and network" }
+  { id: "oe5", dir: "openEuler", title: "5 · Storage and network" },
+  { id: "oe6", dir: "openEuler", title: "6 · Shell scripts" },
+  { id: "oe7", dir: "openEuler", title: "7 · The iSula container engine" },
+  { id: "oe8", dir: "openEuler", title: "8 · Kernel essentials (outline items not in the slides)" }
 ]);
 window.LESSONS = window.LESSONS || {};
 [
@@ -125,7 +130,7 @@ window.LESSONS = window.LESSONS || {};
         ["QuickIssue", "quickissue.openeuler.org", "search and submit issues"], ["Mailing lists", "openeuler.org/…/mailing-list", "talk with SIG members"]] },
       { t: "flow", label: "Contributing", steps: [["Sign CLA"], ["Join a SIG"], ["Prepare dev environment"], ["Submit code"], ["Review code"]] }
     ],
-    key: ["Commercial distros charge for services; community distros are free.", "openEuler: free, Linux-based, led by Huawei, donated to OpenAtom."]
+    key: ["Commercial distros charge for services; community distros are free.", "openEuler: free, open source, based on the Linux kernel, led by Huawei, donated to OpenAtom. It may be used commercially.", "`cat /etc/os-release` shows the release; `uname -r` the kernel version."]
   },
   {
     id: "install", ch: "oe2", title: "Installing openEuler",
@@ -156,7 +161,7 @@ window.LESSONS = window.LESSONS || {};
       { t: "split", cols: [
         { h: "Local login", c: 1, blocks: [{ t: "p", text: "Monitor and keyboard on the machine. **Six virtual consoles**: switch with **Ctrl+Alt+F1 … F6** (Alt+F1…F6 from a text console). Handy when a program locks one console." }] },
         { h: "Remote login", c: 2, blocks: [{ t: "p", text: "On by default. Use **PuTTY** or **Xshell** (SSH)." }] }] },
-      { t: "cards", items: [["`login`", "Log in", "first command in command-line mode", 1], ["`last`", "Who logged in", "reads **/var/log/wtmp**; `-n` records, `-x` shutdowns too", 3], ["`exit`", "Log out", "no options", 2]] },
+      { t: "cards", items: [["`login`", "Log in", "first command in command-line mode", 1], ["`last`", "Who logged in", "reads **/var/log/wtmp**; `-n` records, `-x` shutdowns too", 3], ["`exit` · `logout`", "Log out", "end the session", 2]] },
       { t: "tip", text: "Linux is multi-user: many users at once, and one user many times." }
     ],
     key: ["/var/log/wtmp: binary file of logins and login durations.", "Password characters don't show while you type them."]
@@ -217,7 +222,8 @@ window.LESSONS = window.LESSONS || {};
         ["`cp f1 f2 f3 dir/`", "Several sources", "the destination must be a directory", 2],
         ["`cp -r d1 d2`", "Copy a directory", "`-a` keeps attributes and links, `-p` keeps time and permissions", 2],
         ["`mv old new`", "Rename", "same parent directory = rename; `-b` backup, `-u` only if newer", 3],
-        ["`rm -rf d1`", "Delete for good", "**no recycle bin**; `-r` recursive, `-i` ask, `-v` show", 6]] },
+        ["`rm -rf d1`", "Delete for good", "**no recycle bin**; `-r` recursive, `-i` ask, `-v` show", 6],
+        ["`rmdir d1`", "Remove an empty directory", "fails if d1 still has files; plain `rm` can't remove a directory at all", 6]] },
       { t: "code", term: true, lines: [["alias rm='rm -i'", "the shell adds -i, because rm doesn't ask by default", 7], ["$ rm -f file   →   rm -i -f file", "", 7], ["-f is on the right, so -f wins: deleted without asking", "", 2]] },
       { t: "tip", text: "For **rm** and **mv**: when both -i and -f are given, the **rightmost** one wins. For **cp**, -f does **not** mean \"force overwrite\": it removes a target that can't be opened and tries again." }
     ],
@@ -308,9 +314,11 @@ window.LESSONS = window.LESSONS || {};
         ["`cut`", "columns / fields by a separator", "`cut -d: -f1 /etc/passwd`"], ["`awk`", "fields split by spaces", "`last -n 5 | awk '{print $1}'`"],
         ["`grep`", "whole lines that match", "`-c` count, `-i` ignore case, `-w` whole word, `-x` whole line"], ["`sort`", "orders lines", "`-n` numbers, `-r` reverse, `-u` unique, `-o file`"],
         ["`wc`", "counts", "`-l` lines, `-w` words, `-c` bytes"], ["`diff`", "two files, line by line", "`-i` case, `-w` spaces, `-B` blank lines, `-r` subdirs"],
-        ["`tr`", "single **characters**", "`tr a-z A-Z`, `-d` delete, `-s` squeeze"], ["`sed`", "**strings**, a stream editor", "prints the result; `-i` edits the file itself"]] }
+        ["`tr`", "single **characters**", "`tr a-z A-Z`, `-d` delete, `-s` squeeze"], ["`sed`", "**strings**, a stream editor", "prints the result; `-i` edits the file itself"]] },
+      { t: "compare", cols: ["sed option", "Meaning"], rows: [["`-n`", "don't print every line automatically; print only what you ask for"], ["`-e`", "add a script; use several `-e` for several commands"], ["`-f file`", "read the commands from a script file"], ["`-i`", "edit the file itself (not the default)"], ["`-E` or `-r`", "use extended regular expressions"]] },
+      { t: "tip", text: "`grep` searches with **regular expressions** and prints the matching lines: `grep -E 'ERROR|WARN' app.log`. Handy for finding a task ID or a keyword in logs." }
     ],
-    key: ["tr = characters, sed = strings.", "sed leaves the file alone unless you add -i."]
+    key: ["tr = characters, sed = strings.", "sed leaves the file alone unless you add -i. sed -f = a script file, not regular expressions."]
   },
   {
     id: "power", ch: "oe3", title: "Shutting down and restarting",
@@ -349,11 +357,11 @@ window.LESSONS = window.LESSONS || {};
       { t: "anatomy", parts: [["dev", "group name", 1], [":", "", 7], ["x", "password placeholder", 7], [":", "", 7], ["1005", "GID", 2], [":", "", 7], ["alice,bob", "supplementary members", 3]] },
       { t: "split", cols: [
         { h: "`usermod -G dev bob`", c: 6, blocks: [{ t: "flow", steps: [["bob in: wheel, docker", "", 7], ["bob in: **dev** only", "old groups removed", 6]] }] },
-        { h: "`gpasswd -a bob dev`", c: 2, blocks: [{ t: "flow", steps: [["bob in: wheel, docker", "", 7], ["bob in: wheel, docker, **dev**", "kept + added", 2]] }] }] },
+        { h: "`gpasswd -a bob dev` or `usermod -aG dev bob`", c: 2, blocks: [{ t: "flow", steps: [["bob in: wheel, docker", "", 7], ["bob in: wheel, docker, **dev**", "kept + added", 2]] }] }] },
       { t: "cards", cols: 4, items: [["`gpasswd -a`", "add user", "", 2], ["`gpasswd -d`", "remove user", "", 6], ["`gpasswd -M`", "set member list", "", 1], ["`gpasswd -A`", "set group admins", "", 1]] },
       { t: "tip", text: "Delete a group that still has users? Remove the users first. `groupadd -g` sets a GID, `groupmod -n` renames, `groupdel` deletes." }
     ],
-    key: ["`usermod -G` replaces the supplementary groups.", "To add and keep the old groups: `gpasswd -a user group`."]
+    key: ["`usermod -G` replaces the supplementary groups.", "To add and keep the old groups: `gpasswd -a user group` or `usermod -aG group user` (-a = append)."]
   },
   {
     id: "perm-bits", ch: "oe4", title: "Reading and setting permissions",
@@ -470,7 +478,7 @@ window.LESSONS = window.LESSONS || {};
       { t: "flow", steps: [["Running in foreground", "you wait for it", 1], ["Stopped in background", "", 3], ["Running in background", "", 2], ["Running in foreground", "", 1]], arrows: ["Ctrl+Z", "`bg`", "`fg`"] },
       { t: "cards", cols: 4, items: [["`cmd &`", "Start in background", "", 2], ["Ctrl+C", "Interrupt (end) it", "", 6], ["`jobs`", "List background jobs", "", 7], ["daemon", "Background, no terminal", "e.g. crond, httpd", 4]] },
       { t: "cards", cols: 5, items: [["1 HUP", "Hangup", "", 7], ["2 INT", "Interrupt", "what Ctrl+C sends", 3], ["3 QUIT", "Quit", "", 7], ["9 KILL", "Kill now", "**can't be caught or ignored**", 6], ["15 TERM", "Terminate", "**default** of `kill`", 1]] },
-      { t: "code", term: true, lines: [["# kill 3389", "sends TERM (15)", 1], ["# kill -s HUP 3389", "sends another signal", 7], ["# killall httpd", "by **name**; wildcards allowed", 4]] },
+      { t: "code", term: true, lines: [["# kill 3389", "sends TERM (15)", 1], ["# kill -s HUP 3389", "sends another signal", 7], ["# killall httpd", "by **name**; `-r` for a pattern", 4]] },
       { t: "tip", text: "To signal a process you must **own** it or be **root**." }
     ],
     key: ["Ctrl+Z suspends; bg resumes in background; fg brings it back.", "kill without options = TERM, not KILL."]
@@ -496,7 +504,9 @@ window.LESSONS = window.LESSONS || {};
       { t: "stack", layers: [["Files and directories", "what users and programs see", 2], ["File system", "how files are organized: ext4 (openEuler default), XFS, VFAT, NFS, ISO 9660", 1, "`lsblk -f` · `blkid` · `df -T`"], ["Partitions", "a disk cut into logical sections: /dev/sdb1", 3, "`fdisk -l`"], ["Physical disk", "HDD · SSD · NVMe", 7, "`df -h` for usage"]] },
       { t: "compare", cols: ["File system", "Remember it as"], rows: [["ext4", "made for Linux; the openEuler default"], ["XFS", "SGI, 1993 (IRIX); great with large files"], ["VFAT", "Linux's name for FAT16/FAT32"], ["NFS", "share files over the network"], ["ISO 9660", "optical discs and ISO images"]] },
       { t: "compare", cols: ["Interface", "Notes"], rows: [["IDE (PATA)", "oldest standard; parallel"], ["SATA", "serial ATA"], ["SCSI / SAS", "servers: fast, stable, **hot swap**; small, loud, expensive. SAS = serial SCSI"], ["FC", "Fibre Channel: disks over optical fibre"]] },
-      { t: "cards", items: [["Limit", "Restrict space per app or user", "", 2], ["Multi-boot", "Several OSs on one disk", "", 2], ["Separate", "OS files apart from user files; a swap area", "", 2]] }
+      { t: "cards", items: [["Limit", "Restrict space per app or user", "", 2], ["Multi-boot", "Several OSs on one disk", "", 2], ["Separate", "OS files apart from user files; a swap area", "", 2]] },
+      { t: "code", term: true, lines: [["$ df -h"], ["Filesystem  Size  Used Avail Use% Mounted on"], ["/dev/sdb1    20G  4.0G   15G  22% /data", "device · **total** · used · **free** · usage · mount point", 1]] },
+      { t: "tip", text: "`lsblk` shows disks and their partitions as a **tree**, with size and mount point; `lsblk -f` adds the file system type and UUID. It only shows information: it can't mount anything." }
     ],
     key: ["Layers: disk → partition → file system → files.", "openEuler's default file system (per the course): ext4."]
   },
@@ -506,9 +516,11 @@ window.LESSONS = window.LESSONS || {};
       { t: "anatomy", parts: [["/dev/", "device directory", 7], ["sd", "type: sd = SCSI/SATA/SAS/SSD · hd = IDE · vd = virtio · fd = floppy", 1], ["b", "2nd disk (a = 1st)", 2], ["6", "partition 6", 3]] },
       { t: "bar", segs: [{ x: "sdb1", l: "primary", w: 2, c: 1 }, { x: "sdb2", l: "primary", w: 2, c: 1 }, { x: "sdb3", l: "primary", w: 2, c: 1 },
         { x: "sdb4 · extended", w: 6, c: 3, kids: [{ x: "sdb5", l: "logical #1", c: 4 }, { x: "sdb6", l: "logical #2", c: 4 }, { x: "sdb7", l: "logical #3", c: 4 }] }], caption: "Numbers 1–4 are for primary or extended partitions. Logical partitions **start at 5**." },
+      { t: "anatomy", parts: [["/dev/", "", 7], ["nvme0", "NVMe controller 0", 1], ["n1", "namespace 1: the disk", 2], ["p1", "partition 1", 3]], caption: "NVMe SSDs have their own names: **/dev/nvme0n1** is the disk, **/dev/nvme0n1p1** its first partition." },
+      { t: "compare", cols: ["", "SATA SSD", "NVMe SSD"], rows: [["Bus", "SATA: its bandwidth limits the speed", "**PCIe**: much higher IOPS"], ["Name in Linux", "/dev/sda, /dev/sdb …", "/dev/nvme0n1, /dev/nvme1n1 …"]] },
       { t: "tip", text: "So **/dev/sdb6** = the **second logical** partition on the **second** SCSI-type disk. /dev/hda3 = the third primary or extended partition on the first IDE disk. There are no drive letters like C: in Linux." }
     ],
-    key: ["Logical partitions start at number 5.", "SAS, SATA and SSD disks are all sd."]
+    key: ["Logical partitions start at number 5.", "SAS and SATA disks (SSDs too) are sd; NVMe disks are nvmeXnY."]
   },
   {
     id: "partitions", ch: "oe5", title: "MBR vs GPT, fdisk vs parted", tricky: true,
@@ -521,9 +533,10 @@ window.LESSONS = window.LESSONS || {};
         { h: "Logical", c: 4, blocks: [{ t: "p", text: "Live inside the extended partition. Extended size = sum of logical ones." }] }] },
       { t: "flow", label: "fdisk /dev/sdb, new primary partition", steps: [["`n`", "new"], ["`p`", "primary"], ["`1`", "number 1–4"], ["Enter", "start: default"], ["`+5G`", "end or size"], ["`p`", "print, check"], ["`w`", "**write** and exit", 2]] },
       { t: "cards", cols: 4, items: [["`d`", "delete", "", 6], ["`t`", "change type ID", "83 Linux · 82 swap · 8e LVM", 3], ["`l`", "list type IDs", "", 7], ["`q`", "quit **without** saving", "", 7]] },
+      { t: "cards", cols: 4, items: [["GPT", "and MBR", "parted handles both", 1], ["> 2 TB", "Big partitions", "", 1], ["Align", "Sets partition alignment", "`-a optimal`", 1], ["`rm`", "Deletes a partition", "", 6]] },
       { t: "code", term: true, lines: [["# parted /dev/sdb mklabel gpt", "make it GPT", 1], ["# parted /dev/sdb mkpart primary 0 1000", "make a partition", 1], ["# mkfs -t ext4 /dev/sdb1", "format it", 2]] }
     ],
-    key: ["> 2 TB → GPT + parted.", "fdisk: nothing is written until `w`."]
+    key: ["> 2 TB → GPT + parted.", "fdisk: nothing is written until `w`.", "If the disk is in use, the kernel may not see a new partition until `partprobe` or a reboot."]
   },
   {
     id: "format-mount", ch: "oe5", title: "Format, mount, and mount at every boot", tricky: true,
@@ -532,6 +545,7 @@ window.LESSONS = window.LESSONS || {};
       { t: "anatomy", parts: [["/dev/sdb1", "file system (device)", 1], [" /data", "mount point (dir)", 2], [" ext4", "type", 3], [" defaults", "options", 4], [" 0", "dump: back up? 0 = no", 7], [" 2", "pass: fsck order", 6]],
         caption: "pass: **1** for the root file system, **2** for others to check, **0** = never check." },
       { t: "compare", cols: ["Option", "Meaning"], rows: [["defaults", "the file system's default options"], ["auto", "mount at boot or with `mount -a`"], ["ro / rw", "read-only / read-write"], ["user / nouser", "any user / only root may mount"], ["noatime", "don't record access times: faster"], ["nosuid", "ignore SUID/SGID bits"], ["nodev", "don't treat device files as devices"]] },
+      { t: "compare", cols: ["Command or rule", "Why"], rows: [["`mkfs.ext4 /dev/sdb1` · `mkfs.xfs /dev/sdb1`", "format as ext4 or XFS: **erases** what was there"], ["`mount -a`", "mounts everything listed in /etc/fstab now: a good test after editing it"], ["`UUID=…` instead of /dev/sdb1", "device names can change; `lsblk -f` or `blkid` shows the UUID"], ["Use an empty mount point", "files already in the directory are hidden while something is mounted on it"], ["`umount /data`", "fails (\"target is busy\") while the file system is in use"], ["A wrong line in fstab", "can stop the system from booting"]] },
       { t: "tip", text: "Why mount? Everything is a file: a disk becomes usable only when linked to a directory (the mount point). /media and /mnt are ready-made mount points. `mkfs -t` defaults to ext2 if you leave out the type." }
     ],
     key: ["mount = temporary; /etc/fstab = permanent.", "fstab pass: 1 root, 2 others, 0 skip."]
@@ -590,7 +604,8 @@ window.LESSONS = window.LESSONS || {};
       { t: "flow", steps: [["`nmcli con add`", "con-name Demo type ethernet ifname enp4s0", 1], ["`nmcli con mod`", "Demo ipv4.dns 192.168.100.250", 3], ["`nmcli con up`", "Demo: **apply it**", 2]] },
       { t: "compare", cols: ["Modify", "Effect"], rows: [["`ipv4.dns 1.1.1.1`", "**replaces** the DNS list"], ["`+ipv4.dns 114.114.114.114`", "**adds** a DNS server"], ["`-ipv4.dns 114.114.114.114`", "removes one"], ["`ipv4.method manual`", "static (auto = DHCP)"], ["`+ipv4.routes \"192.168.122.0/24 10.10.10.1\"`", "adds a static route"]] },
       { t: "compare", cols: ["Set the hostname", "Survives reboot"], rows: [["`hostname new`", "no"], ["`hostnamectl set-hostname new`", "yes"], ["write new into /etc/hostname", "yes"], ["nmtui → Set system hostname", "yes"]] },
-      { t: "tip", text: "**nmtui** = text menus (Edit a connection · Activate a connection · Set system hostname) for people who don't want to memorize nmcli." }
+      { t: "compare", cols: ["`nmcli device …`", "Does"], rows: [["`status`", "status of all devices"], ["`show eth0`", "details of one device"], ["`connect eth0`", "brings the device up (activates a connection on it)"], ["`disconnect eth0`", "takes it down"], ["`delete`", "only for **software** devices such as bridges or bonds, not a physical NIC"]] },
+      { t: "tip", text: "**nmtui** = text menus (Edit a connection · Activate a connection · Set system hostname) for people who don't want to memorize nmcli. You can set a static IP, DNS and gateway there; the change applies when the connection is activated again. **No reboot needed.**" }
     ],
     key: ["After `nmcli con mod`, run `nmcli con up` to apply.", "`hostname x` is temporary."]
   },
@@ -603,5 +618,351 @@ window.LESSONS = window.LESSONS || {};
       { t: "code", term: true, lines: [["$ ping www.openeuler.org", ""], ["64 bytes from 119.13.92.81: icmp_seq=1 ttl=42 time=42.3 ms", "replies = reachable", 2], ["$ tracepath www.openeuler.org"], [" 1?: [LOCALHOST]  pmtu 1432", "path MTU", 3], [" 1:  vbox.mshome.net  0.296ms", "hop 1 and its time", 3]] }
     ],
     key: ["Permanent routes: set them with nmcli, not route."]
+  },
+
+  // ================================================================ 6 · Shell scripts
+  {
+    id: "shell-basics", ch: "oe6", title: "What the shell is, and where Bash came from",
+    blocks: [
+      { t: "stack", layers: [
+        ["You", "type a command, or run a script", 7],
+        ["Shell (Bash on openEuler)", "**user space**: reads the line, expands it, then runs a builtin or a program such as ls, cat, grep", 1, "lexical analysis → expansion → execution"],
+        ["Kernel", "**kernel space**: does the work and returns the result", 4]],
+        caption: "The shell is the interface between you and the kernel. It is also programmable: a script is a file of shell commands." },
+      { t: "timeline", items: [
+        ["1971", "**V6 shell**: Ken Thompson, Bell Labs. A user program, outside the kernel.", 7],
+        ["1977", "**Bourne shell (sh)**: Steven Bourne, AT&T Bell Labs, for Unix V7.", 1],
+        ["1978", "**C shell (csh)**: Bill Joy, for BSD, at UC Berkeley.", 3],
+        ["1983", "**tcsh**: Ken Greer (Carnegie Mellon) adds command-line editing and completion to csh. **KornShell (ksh)**: David Korn, AT&T Bell Labs.", 3],
+        ["1989", "**Bash** (Bourne again shell): Brian Fox, for GNU, a free replacement for sh. Compatible with sh, csh and ksh; the default Linux shell.", 2]] },
+      { t: "compare", cols: ["To see", "Command"], rows: [
+        ["Shells installed on the system", "`cat /etc/shells`"], ["Your login (default) shell", "`echo $SHELL`"],
+        ["The shell you are in right now", "`echo $0`"], ["Change a user's default shell", "field 7 of /etc/passwd"]] },
+      { t: "tip", text: "No silver bullet: scripts are great for jobs that call other command-line tools, and as **glue** between programs. If a script gets complex or slow, use another language." }
+    ],
+    key: ["Shell = user space; kernel = kernel space.", "Bash: Brian Fox, 1989, for GNU."]
+  },
+  {
+    id: "script-run", ch: "oe6", title: "Writing and running a script",
+    blocks: [
+      { t: "code", title: "demo.sh", lines: [["#!/bin/bash", "shebang: the interpreter that runs this script", 1], ["# a comment", "ignored", 7], ["echo \"Hello World\"", "the commands, run top to bottom", 2]] },
+      { t: "split", cols: [
+        { h: "`sh demo.sh`", c: 2, blocks: [{ t: "p", text: "You start the interpreter and it **reads** the file. Works **without** the execute permission." }] },
+        { h: "`./demo.sh`", c: 3, blocks: [{ t: "p", text: "Runs the file itself, so it needs **`chmod +x demo.sh`** first. Plain `demo.sh` works only if its directory is in **$PATH**." }] }] },
+      { t: "code", term: true, lines: [["# echo $PATH"], ["/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/root/bin", "directories searched for commands", 7], ["# PATH=$PATH:/New/path", "add a directory at the end", 1]] },
+      { t: "compare", cols: ["Run it as", "What happens"], rows: [
+        ["`./my_script.sh`", "in the foreground: the command line is busy until it ends"],
+        ["`./my_script.sh &`", "in the background, but it **stops when you exit the shell**"],
+        ["`nohup ./my_script.sh &`", "keeps running after you log out; output and errors go to **nohup.out**"],
+        ["`jobs`", "lists what is running in the background"]] }
+    ],
+    key: ["No #! line? The default shell runs it, but naming one (#!/bin/bash) is clearer and safer.", "./script needs the x permission; sh script doesn't."]
+  },
+  {
+    id: "redirection", ch: "oe6", title: "Standard streams, redirection and pipes", tricky: true,
+    blocks: [
+      { t: "cards", cols: 3, items: [["stdin", "Standard input", "what the program reads: the keyboard by default", 1], ["stdout", "Standard output", "normal results: the screen", 2], ["stderr", "Standard error", "error messages: also the screen", 6]] },
+      { t: "code", term: true, lines: [["# date"], ["Wed Jul 29 10:39:17 CST 2020", "standard output", 2], ["# datee"], ["bash: datee: command not found", "standard error", 6]] },
+      { t: "split", cols: [
+        { h: "`ls > dir_log` overwrites", c: 6, blocks: [{ t: "flow", steps: [["dir_log: old text", "", 7], ["dir_log: **new output only**", "old text gone", 6]] }] },
+        { h: "`ls >> dir_log` appends", c: 2, blocks: [{ t: "flow", steps: [["dir_log: old text", "", 7], ["dir_log: old text + **new output**", "added at the end", 2]] }] }] },
+      { t: "compare", cols: ["You write", "Means"], rows: [
+        ["`wc -l < /dev/null`", "input redirection: the file becomes standard input"],
+        ["`cat << EOF` … `EOF`", "inline input: the lines you type become standard input. The marker (EOF) starts and ends it and isn't part of the input"],
+        ["`ls /bin/ | grep python | less`", "pipe: the output of each command is the input of the next"]] },
+      { t: "tip", text: "Every process gets three streams when it starts. A pipe is a form of **inter-process communication (IPC)**." }
+    ],
+    key: ["> overwrites, >> appends.", "< reads a file as input; | joins commands."]
+  },
+  {
+    id: "variables", ch: "oe6", title: "Variables: assigning, quoting, braces and scope", tricky: true,
+    blocks: [
+      { t: "anatomy", parts: [["a", "name", 1], ["=", "no spaces around =", 6], ["'Hello World'", "value: quote it if it has spaces", 2]],
+        caption: "Shell variables are **typeless**: no int or string types. Read a variable with `$`: `echo $a`." },
+      { t: "code", term: true, lines: [["# a='Hello World'"], ["# echo a"], ["a", "just the letter: no $", 6], ["# echo $a"], ["Hello World", "$a gives the value", 2],
+        ["# name==Tom", "not a comparison: the value starts after the first =", 7], ["# echo $name"], ["=Tom", "name holds \"=Tom\", not Tom", 6]] },
+      { t: "split", cols: [
+        { h: "Single quotes '…'", c: 3, blocks: [{ t: "p", text: "Everything stays **literal**. `x=hi; echo '$x'` → **$x**" }] },
+        { h: "Double quotes \"…\"", c: 2, blocks: [{ t: "p", text: "Variables are **expanded**. `x=hi; echo \"$x\"` → **hi**" }] }] },
+      { t: "code", term: true, lines: [["# FIRST=john; LAST=Doe"], ["# echo $FIRST_$LAST"], ["Doe", "bash reads a variable named FIRST_ (empty), then $LAST", 6], ["# echo ${FIRST}_$LAST"], ["john_Doe", "the braces show where the name ends", 2]] },
+      { t: "cards", cols: 3, items: [["Use", "letters, digits and _", "e.g. SEC_PER_DAY", 2], ["Start with", "a letter or _", "1abc is not a valid name", 3], ["Avoid", "shell keywords", "for, if, while, done…", 6]] },
+      { t: "p", text: "Two kinds: **environment** variables (such as PATH and SHELL) and **user-defined** ones (such as name). Either kind is **global** (the whole session and its subshells) or **local** (only where it was defined)." },
+      { t: "compare", cols: ["Command", "Does"], rows: [
+        ["`printenv`", "shows the **global** (environment) variables"], ["`set`", "shows **all** variables of the process: local, global and user-defined"],
+        ["`export VAR=value`", "makes it global; put it in ~/.bashrc or ~/.bash_profile to keep it"], ["`read name`", "stores what the user types in name"]] },
+      { t: "split", cols: [
+        { h: "In a function, by default", c: 6, blocks: [{ t: "code", lines: [["f() { x=1; }"], ["f; echo $x"], ["1", "x is **global**: still set after the call", 6]] }] },
+        { h: "With local", c: 2, blocks: [{ t: "code", lines: [["g() { local y=1; }"], ["g; echo $y"], ["(empty)", "y existed only inside g", 2]] }] }] }
+    ],
+    key: ["No spaces around =.", "Function variables are global unless declared local. Inside the function, a local variable hides a global one with the same name."]
+  },
+  {
+    id: "arithmetic", ch: "oe6", title: "Arithmetic: $[ ], let, expr and ++", tricky: true,
+    blocks: [
+      { t: "code", term: true, lines: [["# echo $[1+1]"], ["2"], ["# echo $[2*2]"], ["4", "* = multiplication", 1], ["# COUNT=1; echo $[$[$COUNT+1]*2]"], ["4", "inner one first: (1+1)×2", 1],
+        ["# SEC_PER_DAY=$[ $SEC_PER_MIN * $MIN_PER_HR * $HR_PER_DAY ]", "60 × 60 × 24", 7], ["# echo $SEC_PER_DAY"], ["86400"]] },
+      { t: "flow", label: "Pre- vs post-increment, starting with i=3", steps: [["`echo $[++i]`", "add first, then use: prints **4**, i is 4", 2], ["`echo $[i++]`", "use first, then add: prints **4**, i is 5", 3], ["`echo $i`", "prints **5**", 1]] },
+      { t: "stack", layers: [["`i++` `i--`", "post-increment, post-decrement", 6], ["`++i` `--i`", "pre-increment, pre-decrement", 3], ["`-` `+` (unary)", "a sign, as in -5", 4], ["`**`", "exponent: $[2**3] = 8", 1], ["`*` `/` `%`", "multiply, divide, remainder", 2], ["`+` `-`", "add, subtract", 7]],
+        caption: "Priority, highest at the top. So `$[2+3*4]` = 14, not 20." },
+      { t: "compare", cols: ["Command", "Result", "Why"], rows: [["`expr 1 + 2`", "3", "expr needs **spaces** between the parts"], ["`expr 1+2`", "1+2", "one word, so it's printed as text"], ["`let \"sum+=i\"`", "sum grows by i", "let does arithmetic on variables"]] },
+      { t: "tip", text: "Shell arithmetic uses **whole numbers only**: `$[7/2]` gives 3." }
+    ],
+    key: ["$[expression] does integer arithmetic.", "++i adds before it's used; i++ adds after."]
+  },
+  {
+    id: "conditions-loops", ch: "oe6", title: "if, case and loops",
+    blocks: [
+      { t: "split", cols: [
+        { h: "if", c: 1, blocks: [{ t: "code", lines: [["if command", "run first", 7], ["then", "exit status **0** → these run", 2], ["  commands"], ["fi", "end: if backwards", 7]] }] },
+        { h: "case, for many choices", c: 4, blocks: [{ t: "code", lines: [["case $var in"], ["  start|go) cmd1;;", "`|` = or · `;;` ends a branch", 4], ["  stop) cmd2;;"], ["  *) default;;", "`*` = anything else", 3], ["esac", "end: case backwards", 7]] }] }] },
+      { t: "compare", cols: ["for … in", "Gives"], rows: [["`{1..10}`", "1 2 3 … 10"], ["`{1..100..2}`", "1 3 5 … 99 (step 2)"], ["`host{1..3}`", "host1 host2 host3"], ["`$(seq 2 2 8)`", "2 4 6 8 (start, step, end)"], ["`$(ls)`", "each file name in the directory"]] },
+      { t: "split", cols: [
+        { h: "Shell style", c: 2, blocks: [{ t: "code", lines: [["for i in {1..5}", "a **list** of words"], ["do"], ["  echo $i"], ["done"]] }] },
+        { h: "C style", c: 3, blocks: [{ t: "code", lines: [["for ((i = 1; i < 10; i++))", "start; condition; step"], ["do"], ["  echo \"Hello\""], ["done"]] },
+          { t: "p", text: "Inside `(( ))`: **no `$`** before variables, **spaces are fine**, and **no `expr`** is needed." }] }] },
+      { t: "compare", cols: ["", "`while`", "`until`"], rows: [["Runs the body", "**while** the condition is true", "**until** the condition becomes true"], ["Odd numbers 1…99", "`while (( i <= 100 ))`", "`until (( i > 100 ))`"], ["Tests the condition", "before each round", "before each round"]] },
+      { t: "cards", items: [["`break`", "Leave the whole loop", "e.g. stop at the first number divisible by 5", 6], ["`continue`", "Skip to the next round", "e.g. skip numbers divisible by 3", 3]] }
+    ],
+    key: ["if tests a command's exit status: 0 counts as true.", "Loops: for, while, until. Loop control: break, continue."]
+  },
+  {
+    id: "exit-debug", ch: "oe6", title: "Exit codes, debugging and good style",
+    blocks: [
+      { t: "code", term: true, lines: [["# ls /etc/hosts"], ["/etc/hosts"], ["# echo $?"], ["0", "0 = success", 2], ["# ls /etc/nofile"], ["ls: cannot access '/etc/nofile': No such file or directory"], ["# echo $?"], ["2", "not 0 = something went wrong", 6]] },
+      { t: "code", title: "hello.sh", lines: [["#!/bin/bash"], ["echo \"Hello World\""], ["exit 1", "stop **now** with exit code 1; any lines after it are skipped", 6]] },
+      { t: "compare", cols: ["Debug mode", ""], rows: [["For one run", "`bash -x adder.sh`"], ["Every run", "first line `#!/bin/bash -x`"], ["What you see", "each command **after expansion**, before it runs, so you can follow the variable values"]] },
+      { t: "cards", cols: 3, items: [["Errors", "Input, syntax or logic", "a highlighting editor makes many obvious", 6], ["Style", "Short lines, indented blocks", "line up where if and for start and end", 2], ["Comments", "Say what each part does", "and leave blank lines between blocks", 2]] }
+    ],
+    key: ["$? = the last command's exit code: 0 success, anything else failure.", "bash -x traces a script."]
+  },
+
+  // ================================================================ 7 · The iSula container engine
+  {
+    id: "containers-core", ch: "oe7", title: "Containers: the idea, namespaces and cgroups", tricky: true,
+    blocks: [
+      { t: "flow", label: "Shipping containers, but for software", steps: [["Many services", "API, web front end, queue, database, each with its own dependencies", 7], ["Packed into containers", "the code and everything it needs", 1], ["Run almost anywhere", "laptop, server, cloud; easy to move", 2]] },
+      { t: "split", cols: [
+        { h: "Namespaces = isolation", c: 1, blocks: [{ t: "p", text: "What a process can **see**. Each namespace has its own copy of a global resource." },
+          { t: "compare", cols: ["Namespace", "Isolates"], rows: [["PID", "process IDs"], ["Mount", "file system mount points"], ["Network", "network devices, ports"], ["User", "user and group IDs"], ["UTS", "host name and domain name"], ["IPC", "semaphores, message queues, shared memory"]] }] },
+        { h: "cgroups = limits", c: 3, blocks: [{ t: "p", text: "How much a group of processes may **use**: CPU, memory, block I/O. cgroups can also set priorities and suspend or resume processes." },
+          { t: "code", lines: [["/sys/fs/cgroup/", "cgroups are files and directories here", 3], ["├─ cpu,cpuacct"], ["├─ memory"], ["├─ blkio"], ["└─ pids …"]] }] }] },
+      { t: "timeline", items: [["1982", "**chroot**: an early step towards isolation", 7], ["2008", "**LXC** combines cgroups and namespaces", 1], ["2011 to now", "Docker, Kubernetes, OpenShift, **iSula**", 2]] },
+      { t: "tip", text: "Containers **share the host's kernel**. That's why they start fast and use little memory." }
+    ],
+    key: ["Namespaces isolate; cgroups limit.", "UTS namespace = host name and domain name."]
+  },
+  {
+    id: "isula-intro", ch: "oe7", title: "iSula: a lightweight container engine",
+    blocks: [
+      { t: "compare", cols: ["", "iSula", "Docker"], hi: 1, rows: [
+        ["Written in", "**C/C++**", "Go"], ["Memory for 100 containers", "about **300 MB** (68% less)", "about 1000 MB"],
+        ["Starting 100 containers at once", "**35% faster**", "–"], ["Image download", "**75% faster**: lightweight images loaded on demand", "–"],
+        ["Image build", "isula-build, **15% faster**: no container for each Dockerfile instruction, only for ones such as RUN", "docker build"]] },
+      { t: "stack", layers: [
+        ["isula (CLI)", "the client you type commands into", 1],
+        ["iSulad (the daemon)", "**REST** = lightweight mode · **gRPC** = performance mode", 2, "image, rootfs and execution services"],
+        ["Runtimes", "**LCR** (lightweight container runtime), runC, Kata: OCI-compliant", 4],
+        ["Kernel", "cgroups + namespaces", 7]], caption: "Why another engine? Faster startup, more containers per node, IoT and edge computing." },
+      { t: "cards", cols: 4, items: [["System", "System containers", "", 1], ["Secure", "Secure containers", "", 1], ["Common", "Common containers", "", 1], ["Embedded", "Embedded containers", "", 1]] },
+      { t: "cards", cols: 3, items: [["isula-build", "Builds images", "Dockerfile syntax, used like docker build", 2], ["isula-transform", "Migrates containers", "from Docker to iSulad", 3], ["Docker images", "Can be converted", "for use with iSula", 7]] }
+    ],
+    key: ["iSula: C/C++, light and fast. Docker: Go.", "isula (client) → iSulad (daemon) → runtimes (LCR, runC, Kata)."]
+  },
+  {
+    id: "isula-setup", ch: "oe7", title: "Installing and configuring iSulad", tricky: true,
+    blocks: [
+      { t: "compare", cols: ["Install with", "Command", "Note"], rows: [["yum (**recommended**)", "`yum install -y iSulad`", "installs the dependencies too"], ["rpm", "`rpm -ihv iSulad-xx.aarch64.rpm`", "dependencies are up to you"]] },
+      { t: "bar", segs: [{ x: "1 · Command line", l: "`isulad --…`: works at once", w: 3, c: 6 }, { x: "2 · Config file", l: "/etc/isulad/daemon.json: restart needed", w: 4, c: 3 }, { x: "3 · Defaults", l: "built into the code", w: 3, c: 7 }],
+        ends: ["wins", "used if nothing else sets it"], caption: "When a setting is in more than one place, the one further left wins." },
+      { t: "code", title: "/etc/isulad/daemon.json (part)", lines: [
+        ["\"storage-driver\": \"overlay2\",", "the default storage driver", 1],
+        ["\"network-plugin\": \"\",", "**empty by default**; set \"cni\" for container networks", 6],
+        ["\"cni-bin-dir\": \"/opt/cni/bin\",", "CNI plugin programs (default)", 2],
+        ["\"cni-conf-dir\": \"/etc/cni/net.d\",", "CNI configuration files (default)", 2],
+        ["\"log-level\": \"ERROR\"", "or on the command line: `isulad -l DEBUG`", 7]] },
+      { t: "flow", label: "After editing daemon.json", steps: [["`vim /etc/isulad/daemon.json`", "", 7], ["`systemctl restart isulad`", "required", 6], ["New settings in use", "", 2]] },
+      { t: "split", cols: [
+        { h: "CNI networks", c: 1, blocks: [{ t: "p", text: "CNI has several modes (bridge, VLAN…), but **iSula supports only bridge mode**. Containers on the same bridge can reach each other and the host." }] },
+        { h: "Commands", c: 2, blocks: [{ t: "code", lines: [["isula network create cni0", "make a network"], ["isula network ls", "list them: plugins bridge, portmap, firewall"], ["isula network inspect cni0", "details"], ["isula run --net cni0 -d busybox …", "put a container on it"]] }] }] }
+    ],
+    key: ["Priority: command line > /etc/isulad/daemon.json > defaults in the code.", "network-plugin is empty by default; container networks need CNI."]
+  },
+  {
+    id: "isula-lifecycle", ch: "oe7", title: "A container's life: states and commands", tricky: true,
+    blocks: [
+      { t: "hub", center: ["Running (Up)", "doing its task", 2], spokes: [
+        { to: ["Created", "`isula create nginx`", 1], go: "", back: "`isula start`" },
+        { to: ["Paused", "frozen in place", 3], go: "`isula pause`", back: "`isula unpause`" },
+        { to: ["Stopped", "its task ended, or `isula stop`", 7], go: "task ends · stop", back: "`isula start` · `restart`" },
+        { to: ["Deleted", "`isula rm`: stopped containers only", 6], go: "`isula rm -f`", back: "" }] },
+      { t: "flow", label: "isula run = create + start in one step", steps: [["`isula create nginx`", "state: Created", 1], ["`isula start e`", "state: Up", 2]] },
+      { t: "compare", cols: ["Command", "Does"], rows: [
+        ["`isula ps`", "running containers only"], ["`isula ps -a`", "**all** containers, stopped ones too"], ["`isula ps -q`", "IDs only"], ["`isula ps -n 2`", "the 2 newest containers"],
+        ["`isula exec d2 echo hi`", "runs a command in a running container, in a new terminal (add `-it` for a shell)"], ["`isula attach`", "joins the container's console: can cause errors, **not recommended**"],
+        ["`isula inspect`", "details, in Go syntax by default; `--format` for another"], ["`isula logs 7a`", "the container's logs"], ["`isula rm 7a`", "fails while it runs: stop it first, or use `-f`"]] },
+      { t: "compare", cols: ["`--restart`", "When the container exits, it is restarted…"], rows: [["`no`", "never (**the default**)"], ["`on-failure`", "only after an abnormal exit; you can add a maximum number of tries"], ["`always`", "every time"], ["`unless-stopped`", "every time, except for containers already stopped when iSulad starts"]] },
+      { t: "tip", text: "IDs are shown as their first **12** characters, and you can type fewer (`isula start e`) as long as no other ID starts the same way. A container stops when its task stops." }
+    ],
+    key: ["run = create + start.", "rm deletes only containers that aren't running; -f forces it.", "Default restart policy: no."]
+  },
+  {
+    id: "isula-run", ch: "oe7", title: "isula run options, and keeping data", tricky: true,
+    blocks: [
+      { t: "anatomy", parts: [["isula run", "create + start", 7], [" -d", "in the background", 1], [" --name web", "its name", 4], [" -p 8081:80", "**host** port 8081 → **container** port 80", 3], [" -e A=100", "an environment variable", 2], [" -v /root/data:/data:ro", "host path : container path : ro or rw", 5], [" nginx", "the image (tag latest if none given)", 7]] },
+      { t: "compare", cols: ["Option", "Meaning", "Example"], rows: [
+        ["`-d`", "run in the background", "`isula run -d nginx`"], ["`-i` · `-t` · `-it`", "interactive · give it a terminal · both (the image needs a shell)", "`isula run -it nginx /bin/bash`"],
+        ["`-p`", "port mapping **host:container**; add `/udp` for UDP; repeat for more", "`-p 8081:80 -p 5000:5000`"], ["`-e`", "an environment variable; repeat for more", "`-e A=100 -e B=200`"],
+        ["`--workdir`", "working directory inside the container", "`--workdir /tmp`"], ["`--name`", "name the container", "`--name test`"],
+        ["`--dns`", "the container's DNS server", "`--dns 114.114.114.114`"], ["`--rm`", "delete the container when it stops", ""], ["`--net`", "attach it to a network", "`--net cni0`"]] },
+      { t: "split", cols: [
+        { h: "Without -v", c: 6, blocks: [{ t: "p", text: "Changes live in the container's temporary **read/write layer**. **Delete the container and the data is gone.**" }] },
+        { h: "With -v", c: 2, blocks: [{ t: "p", text: "A host file or directory is mounted in, so the data stays **on the host**. `:rw` read-write is the **default**; with `:ro`, writing fails with \"Read-only file system\". A third-party storage plugin also works." }] }] }
+    ],
+    key: ["-p host:container.", "-v keeps data on the host; rw is the default."]
+  },
+  {
+    id: "images", ch: "oe7", title: "Images: layers, copy-on-write and names", tricky: true,
+    blocks: [
+      { t: "split", cols: [
+        { h: "Image", c: 1, blocks: [{ t: "p", text: "A **template**: the OS files (rootfs), the app and everything it needs. **Read-only**, never changes, at most **128 layers**." }] },
+        { h: "Container", c: 2, blocks: [{ t: "p", text: "A **running instance** of an image, plus a thin read/write layer. It uses the **host's kernel** and can't change it." }] }] },
+      { t: "stack", layers: [["Container layer", "thin, **read/write**: every change goes here", 2, "0 B at first"], ["Image layer", "read-only", 7, "1.9 KB"], ["Image layer", "read-only", 7, "195 KB"], ["Base image layer", "read-only: e.g. ubuntu:15.04", 7, "188 MB"]],
+        caption: "Each step that builds the image adds a layer. Many containers can share the same read-only layers." },
+      { t: "compare", cols: ["In a container you…", "What happens"], rows: [
+        ["read a file", "it's looked up from the top layer down"], ["create a file", "it goes in the container layer"],
+        ["change a file", "it's **copied up** to the container layer and changed there: **copy-on-write**"],
+        ["delete a file", "a **whiteout** file in the container layer hides it; the image layer is untouched"]] },
+      { t: "code", title: "OverlayFS (the overlay2 storage driver)", lines: [["merged", "what the container sees: A B C D E", 2], ["upperdir", "container layer: B E (its B hides the lower B)", 3], ["lowerdir1", "image layer: A B D", 7], ["lowerdir2", "image layer: A C", 7], ["workdir", "internal, invisible to users", 7]] },
+      { t: "anatomy", parts: [["swr.…myhuaweicloud.com/", "registry: the official public one if left out", 1], ["hcie_v3.0/", "path in the registry", 4], ["nginx", "image name", 2], [":latest", "tag: **latest** if left out", 3]],
+        caption: "The full name here is swr.cn-east-3.myhuaweicloud.com/hcie_v3.0/nginx:latest. With a private registry, give the complete path." },
+      { t: "compare", cols: ["Command", "Does"], rows: [["`isula images`", "list the local images"], ["`isula pull openeuler/busybox:latest`", "download an image from a registry (or the configured mirror)"], ["`isula tag openeuler/busybox:latest busybox:test`", "give an image another name and tag"], ["`isula rmi busybox:test`", "delete an image by name and tag"], ["`isula inspect nginx:latest`", "image details"]] },
+      { t: "tip", text: "UnionFS mounts many directories as one (a union mount). **AUFS** keeps each layer in /var/lib/…/aufs/diff and mounts them at aufs/mnt. **OverlayFS** is easier to deploy and faster." }
+    ],
+    key: ["Image = read-only template; container = an instance with a read/write layer.", "No tag given → latest."]
+  },
+
+  // ================================================================ 8 · Kernel essentials (HCIA items in the exam outline, not in the slides)
+  {
+    id: "mem-paging", ch: "oe8", title: "Virtual memory, pages and the MMU", tricky: true,
+    blocks: [
+      { t: "p", text: "Every process sees its **own virtual address space**. The memory is cut into fixed-size **pages** (commonly **4 KB**; Arm64 kernels can also use 16 KB or 64 KB pages: `getconf PAGE_SIZE` tells you). Physical memory is cut into **page frames** of the same size." },
+      { t: "anatomy", parts: [["0x0000A", "virtual page number", 1], ["3F8", "offset inside the page (kept as is)", 3]], caption: "A virtual address = page number + offset. Only the page number is translated." },
+      { t: "flow", label: "Address translation", steps: [["CPU uses a virtual address", "", 7], ["MMU checks the TLB", "a cache of recent translations", 4], ["Page table", "page number → frame number (per process, kept by the kernel)", 1], ["Physical address", "frame number + the same offset", 2]] },
+      { t: "compare", cols: ["Term", "Meaning"], rows: [
+        ["MMU", "Memory Management Unit: **hardware** in the CPU that translates virtual to physical addresses"],
+        ["Page table", "the map of one process's pages to frames; usually **multi-level** to save space"],
+        ["TLB", "Translation Lookaside Buffer: caches translations so most lookups skip the page table"],
+        ["Page fault", "the page isn't in memory (or not mapped yet): the kernel loads or allocates it, then the instruction runs again"],
+        ["Swap", "pages moved out to disk when RAM is short; reading them back is slow"]] },
+      { t: "tip", text: "Why bother? Each process is **isolated** (it can't see another's memory), programs can use more memory than is free in RAM, and memory is handed out a page at a time, only when it's touched." }
+    ],
+    key: ["MMU = hardware; page table = the map; TLB = cache of the map.", "A page fault is normal: the kernel fills the page in."]
+  },
+  {
+    id: "mem-alloc", ch: "oe8", title: "malloc vs kmalloc vs vmalloc", tricky: true,
+    blocks: [
+      { t: "compare", cols: ["", "`malloc`", "`kmalloc`", "`vmalloc`"], rows: [
+        ["Used in", "**user space** (C library)", "**kernel**", "**kernel**"],
+        ["Virtual addresses", "contiguous", "contiguous", "contiguous"],
+        ["Physical memory", "**not** necessarily contiguous", "**physically contiguous**", "**not** contiguous"],
+        ["Typical size", "any", "**small** (bytes to a few pages)", "**large** buffers"],
+        ["Speed", "–", "fast (slab allocator)", "slower: page tables must be set up"],
+        ["Typical use", "a program's data structures", "small kernel objects; buffers for DMA", "big kernel buffers, e.g. loading modules"]] },
+      { t: "flow", label: "What malloc really does", steps: [["`malloc(100)`", "C library", 1], ["small request", "taken from the heap, grown with `brk`", 2], ["large request", "its own `mmap` region", 3], ["Physical pages", "only when first written (page fault)", 7]] },
+      { t: "tip", text: "Why does kmalloc insist on physically contiguous memory? Devices doing **DMA** see physical addresses, so their buffer must be one unbroken physical block. vmalloc stitches scattered pages together through the page table instead." }
+    ],
+    key: ["kmalloc: small, fast, physically contiguous.", "vmalloc: large, only virtually contiguous.", "malloc: user space."]
+  },
+  {
+    id: "proc-layout", ch: "oe8", title: "A process's address space", tricky: true,
+    blocks: [
+      { t: "stack", layers: [
+        ["Kernel space", "top of the address space: user code can't touch it", 6],
+        ["Stack", "local variables, function calls: **grows down**", 3],
+        ["Memory-mapped area", "shared libraries (.so), `mmap` regions", 4],
+        ["Heap", "`malloc` memory: **grows up**", 2],
+        ["BSS", "global variables **without** an initial value (zero-filled)", 5],
+        ["Data", "global variables **with** an initial value", 5],
+        ["Text (code)", "the program's instructions: read-only", 1]], caption: "From high addresses (top) to low addresses (bottom). See a real one with `cat /proc/<PID>/maps`." },
+      { t: "code", title: "Where does each thing live?", lines: [["int count = 5;", "Data (initialized global)", 5], ["int total;", "BSS (no initial value)", 5], ["int main() {", "Text (the code itself)", 1], ["  int i = 0;", "Stack (local variable)", 3], ["  char *p = malloc(64);", "p on the stack, the 64 bytes on the heap", 2], ["}"]] }
+    ],
+    key: ["Heap grows up, stack grows down.", "Initialized globals → data; uninitialized → BSS."]
+  },
+  {
+    id: "syscalls", ch: "oe8", title: "System calls and library functions",
+    blocks: [
+      { t: "stack", layers: [
+        ["Your program", "calls `printf`, `fopen`, `malloc`", 7],
+        ["C library (glibc)", "**library functions**: user mode", 1, "printf → write · fopen → open"],
+        ["System call interface", "a trap instruction switches to **kernel mode** (`svc` on Arm64, `syscall` on x86-64)", 3],
+        ["Kernel", "does the privileged work: files, processes, memory, devices", 4]] },
+      { t: "compare", cols: ["Library function", "System call it uses"], rows: [["`printf`, `puts`", "`write`"], ["`fopen`", "`open` (openat)"], ["`malloc`", "`brk` or `mmap`"], ["`system`, `popen`", "`fork`/`clone` + `execve`"], ["`strlen`, `strcpy`", "**none**: pure user-mode code"]] },
+      { t: "tip", text: "A system call is the **only** way for a program to ask the kernel for a service. It costs more than a normal function call (mode switch), which is why the library buffers output: many `printf` calls, few `write` calls. Watch them with `strace ls`." }
+    ],
+    key: ["System call = entry into the kernel; library function = ordinary user-mode code that may or may not make system calls."]
+  },
+  {
+    id: "scheduling", ch: "oe8", title: "Process scheduling",
+    blocks: [
+      { t: "cards", cols: 4, items: [["FCFS", "First come, first served", "simple; a long job makes everyone wait", 7], ["SJF", "Shortest job first", "short average wait; needs to know job lengths", 7], ["Round robin", "Time slices in turn", "fair; good response time", 2], ["Priority", "Highest priority first", "risk: low ones starve", 3]] },
+      { t: "compare", cols: ["Linux policy", "Class", "How it picks"], rows: [
+        ["`SCHED_FIFO`", "**real-time**", "highest priority runs until it blocks or yields; no time slice"],
+        ["`SCHED_RR`", "**real-time**", "like FIFO, but equal priorities take turns in time slices"],
+        ["`SCHED_OTHER` (NORMAL)", "normal", "fair sharing; **nice** changes a process's weight"],
+        ["`SCHED_BATCH` · `SCHED_IDLE`", "normal", "background work; idle = only when nothing else wants the CPU"]] },
+      { t: "split", cols: [
+        { h: "CFS", c: 1, blocks: [{ t: "p", text: "Completely Fair Scheduler, the normal-process scheduler from kernel 2.6.23: runs the task with the **smallest virtual runtime**, kept in a red-black tree." }] },
+        { h: "EEVDF", c: 2, blocks: [{ t: "p", text: "Replaced CFS's picking rule in kernel **6.6** (the kernel of openEuler 24.03 LTS). Same goal, fair sharing, with better latency." }] }] },
+      { t: "tip", text: "Real-time policies always run before normal ones. **Preemptive** scheduling means the kernel can take the CPU away from a running process, e.g. when its time slice ends or a higher-priority one wakes up." }
+    ],
+    key: ["Real-time: SCHED_FIFO, SCHED_RR. Normal: SCHED_OTHER (fair, nice-weighted)."]
+  },
+  {
+    id: "sync-ipc", ch: "oe8", title: "Synchronization and inter-process communication", tricky: true,
+    blocks: [
+      { t: "flow", label: "A race condition: two processes add 1 to count = 5", steps: [["A reads 5", "", 1], ["B reads 5", "", 3], ["A writes 6", "", 1], ["B writes 6", "one update is **lost**: should be 7", 6]] },
+      { t: "compare", cols: ["Tool", "How it protects a critical section"], rows: [
+        ["Mutex", "one owner at a time; others **sleep** until it's unlocked"],
+        ["Spinlock", "others **busy-wait** (spin); for very short sections in the kernel; the holder must not sleep"],
+        ["Semaphore", "a **counter**: allows up to N users (P/wait takes one, V/post gives one back); N = 1 acts like a lock"],
+        ["Read-write lock", "many readers **or** one writer"],
+        ["Atomic operation", "a single step nobody can interrupt, e.g. atomic increment"]] },
+      { t: "cards", cols: 4, items: [["1", "Mutual exclusion", "", 6], ["2", "Hold and wait", "", 6], ["3", "No preemption", "", 6], ["4", "Circular wait", "", 6]] },
+      { t: "p", text: "A **deadlock** needs all four conditions at once; break any one and it can't happen (for example, always take locks in the same order)." },
+      { t: "compare", cols: ["IPC method", "Notes"], rows: [
+        ["Pipe `|`", "one-way, between related processes (parent and child)"], ["Named pipe (FIFO)", "`mkfifo`: has a name in the file system, so unrelated processes can use it"],
+        ["Signal", "a small notification: `kill -TERM`, Ctrl+C"], ["Message queue", "messages kept in order by the kernel"],
+        ["Shared memory", "**fastest**: both map the same pages, but they must synchronize themselves"], ["Socket", "works between hosts too, over the network"]] }
+    ],
+    key: ["Mutex sleeps; spinlock spins.", "Shared memory is the fastest IPC but needs synchronization."]
+  },
+  {
+    id: "net-models", ch: "oe8", title: "Network models and common protocols",
+    blocks: [
+      { t: "compare", cols: ["OSI (7 layers)", "TCP/IP", "Protocols and examples"], rows: [
+        ["7 Application · 6 Presentation · 5 Session", "Application", "HTTP, HTTPS, FTP, SSH, DNS, DHCP, SMTP"],
+        ["4 Transport", "Transport", "**TCP** (reliable, connection) · **UDP** (no connection, fast)"],
+        ["3 Network", "Internet", "IP, ICMP (ping)"],
+        ["2 Data link", "Network access", "Ethernet, MAC addresses, switches · ARP finds a MAC from an IP"],
+        ["1 Physical", "Network access", "cables, signals"]] },
+      { t: "flow", label: "TCP three-way handshake", steps: [["Client → SYN", "", 1], ["Server → SYN + ACK", "", 2], ["Client → ACK", "connection open", 1]] },
+      { t: "cards", cols: 4, items: [["22", "SSH", "TCP", 1], ["53", "DNS", "UDP (and TCP)", 2], ["80 · 443", "HTTP · HTTPS", "TCP", 3], ["21 · 25", "FTP · SMTP", "TCP", 4]] },
+      { t: "tip", text: "Each layer wraps the data from the layer above (**encapsulation**): data → TCP segment → IP packet → Ethernet frame → bits." }
+    ],
+    key: ["TCP: reliable, ordered, handshake. UDP: no connection, low overhead (DNS, video).", "ping uses ICMP (network layer)."]
+  },
+  {
+    id: "perf-monitor", ch: "oe8", title: "Monitoring CPU, memory, disk I/O and network",
+    blocks: [
+      { t: "compare", cols: ["Resource", "Commands", "Look at"], rows: [
+        ["CPU", "`top`, `mpstat -P ALL`, `uptime`", "%us user, %sy kernel, %wa waiting for I/O, %id idle; load average"],
+        ["Memory", "`free -h`, `vmstat 1`, `/proc/meminfo`", "available memory; `si`/`so` = swapping in and out"],
+        ["Disk I/O", "`iostat -x 1`, `iotop`", "%util (how busy), await (wait time per request)"],
+        ["Network", "`sar -n DEV 1`, `ss -s`, `ip -s link`", "packets and bytes per second, errors, drops"],
+        ["Everything, over time", "`sar` (sysstat)", "history of all of the above"]] },
+      { t: "code", term: true, lines: [["$ uptime"], [" 10:02:11 up 3 days,  2 users,  load average: 3.90, 2.10, 1.05", "1, 5 and 15 minute averages", 1], ["$ nproc"], ["4", "4 CPUs: a load near 4 means fully busy; rising load = more work queuing", 3]] },
+      { t: "code", term: true, title: "vmstat 1 (some columns left out)", lines: [["$ vmstat 1"], ["r  b  swpd  free  si  so  bi  bo  us sy id wa"], ["6  0  0   812k   0   0  12  40  85 10  5  0", "r = runnable processes; us high → CPU-bound", 3]] }
+    ],
+    key: ["High %wa → waiting for disk; si/so not zero → swapping.", "Load average is compared with the number of CPUs."]
   }
 ].forEach(function (l) { window.LESSONS[l.id] = l; });

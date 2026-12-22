@@ -495,7 +495,7 @@
       return `<label class="${cls}"><input type="${multi ? "checkbox" : "radio"}" name="a-${esc(q.id)}" data-q="${esc(q.id)}" value="${v}"${picked(v) ? " checked" : ""}${review ? " disabled" : ""}>
         ${q.type === "tf" ? "" : `<span class="opt-letter">${L[i]}.</span>`}<span class="opt-text">${text}</span>${tag}</label>`;
     }).join("");
-    const meta = mode === "exam" ? "" : `<p class="qmeta">${esc(dirName(q.dir))}${q.area ? " · " + esc(q.area) : ""}</p>`;
+    const meta = mode === "exam" ? "" : `<p class="qmeta">${esc(dirName(q.dir))}${q.area ? " · " + esc(q.area) : ""}${q.src === "mock" ? ` · <span class="badge-mock">HCIA-${esc(dirName(q.dir))} mock exam</span>` : ""}</p>`;
     let after = "";
     if (review) {
       after = (G.answered(given) ? "" : '<p class="muted">Not answered.</p>') +
