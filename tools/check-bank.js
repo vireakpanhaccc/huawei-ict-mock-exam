@@ -157,9 +157,50 @@ for (const p of PARTS) for (const d of DIRS) {
   expect(G.grade(G.build(BANK, { minutes: 60 })).total === 0, "an unanswered exam scored more than 0");
 }
 
+// ---------------------------------------------------------------- visual lessons
+const LESSONS = ctx.window.LESSONS || {};
+const CHAPTERS = ctx.window.CHAPTERS || [];
+const V = ctx.window.Visual;
+const lessonIds = Object.keys(LESSONS);
+if (lessonIds.length) {
+  expect(!!V, "lessons exist but js/visual.js isn't loaded");
+  const chIds = new Set(CHAPTERS.map((c) => c.id));
+  CHAPTERS.forEach((c) => expect(DIRS.includes(c.dir), `chapter ${c.id}: unknown direction ${c.dir}`));
+  for (const id of lessonIds) {
+    const l = LESSONS[id];
+    expect(l.id === id, `lesson ${id}: id mismatch`);
+    expect(!!l.title, `lesson ${id}: no title`);
+    expect(chIds.has(l.ch), `lesson ${id}: unknown chapter ${l.ch}`);
+    expect(Array.isArray(l.blocks) && l.blocks.length > 0, `lesson ${id}: no blocks`);
+    try {
+      const html = V.render(l);
+      expect(html.includes("visual-body") && !/undefined|NaN|\[object Object\]/.test(html), `lesson ${id}: odd output`);
+    } catch (e) { fail(`lesson ${id}: ${e.message}`); }
+  }
+  for (const q of ALL) {
+    if (!q.lesson) note(`${q.id}: no visual lesson`);
+    else expect(!!LESSONS[q.lesson], `${q.id}: lesson ${q.lesson} doesn't exist`);
+  }
+  const used = new Set(ALL.map((q) => q.lesson));
+  lessonIds.filter((id) => !used.has(id)).forEach((id) => note(`lesson ${id}: no questions use it`));
+  // Drills: up to 10 questions of any type, all on the lesson.
+  for (const id of lessonIds) {
+    const mine = ALL.filter((q) => q.lesson === id);
+    if (!mine.length) continue;
+    const room = mine.filter((q) => !q.group).length + new Set(mine.filter((q) => q.group).map((q) => q.group)).size;
+    for (let i = 0; i < 20; i++) {
+      const att = G.build(BANK, { kind: "practice", lesson: id, limit: 10 });
+      const qs = att.parts.flatMap((p) => att.q[p]);
+      expect(qs.length === Math.min(10, room), `drill ${id}: ${qs.length} questions, expected ${Math.min(10, room)}`);
+      expect(qs.every((q) => q.lesson === id), `drill ${id}: a question from another lesson`);
+      expect(att.order.length === qs.length, `drill ${id}: numbering`);
+    }
+  }
+}
+
 const by = (t) => ALL.filter((q) => q.type === t).length;
 const byDir = DIRS.map((d) => `${d} ${ALL.filter((q) => q.dir === d).length}`).join(", ");
 console.log(failures ? `\n${failures} problem(s) found.` :
   `OK  bank: ${ALL.length} questions (${by("tf")} true/false, ${by("single")} single, ${by("multi")} multiple; ${byDir}); ` +
-  `${checks} checks passed; 500 exams built.`);
+  `${checks} checks passed; 500 exams built; ${lessonIds.length} visual lessons drawn.`);
 process.exit(failures ? 1 : 0);

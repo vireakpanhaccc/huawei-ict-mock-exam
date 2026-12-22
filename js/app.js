@@ -27,6 +27,13 @@
   const partName = (id) => (PART[id] ? PART[id].name : "Part " + id);
   const dirName = (id) => DIR_NAME[id] || id;
 
+  // Visual lessons (bank/visual-*.js), drawn by js/visual.js. A question links to one with lesson: "id".
+  const V = window.Visual;
+  const LESSONS = V ? window.LESSONS || {} : {};
+  const CHAPTERS = (window.CHAPTERS || []).filter((c) => Object.values(LESSONS).some((l) => l.ch === c.id));
+  const LESSON_LIST = CHAPTERS.flatMap((c) => Object.values(LESSONS).filter((l) => l.ch === c.id));
+  const lessonCount = (id) => ALL.filter((q) => q.lesson === id).length;
+
   const ICON = {
     flag: '<svg viewBox="0 0 30 24" aria-hidden="true"><path d="M2 3h19l7 9-7 9H2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
     done: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.5 8.2l2.3 2.3 4.7-4.9" fill="none" stroke="#fff" stroke-width="1.8"/></svg>',
@@ -55,7 +62,7 @@
   // ------------------------------------------------------------ small helpers
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
-  const md = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+  const md = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
 
   function canvasTime(ts) {
     const d = new Date(ts);
@@ -124,6 +131,8 @@
     window.scrollTo(0, 0);
     if (name === "exam" && store.current) { view = "exam"; return renderExam(); }
     if (name === "review" && arg) { view = "review"; return renderReview(arg); }
+    if (name === "learn" && LESSON_LIST.length) { view = "learn"; return renderLearn(LESSONS[arg] ? arg : ""); }
+    if (name === "drill" && LESSONS[arg]) { view = "practice"; return renderDrill(arg); }
     if (name === "practice" && PARTS.length) {
       view = "practice";
       const part = PART[Number(arg)] ? Number(arg) : (READY[0] || PARTS[0].id);
@@ -149,7 +158,7 @@
   function topbar(right) {
     return `<header class="topbar"><div class="wrap">
       <a class="brand" href="#/">${esc(SITE_NAME)} <span>${esc(E.tagline || "Exam simulator")}</span></a>
-      <nav>${right || ""}</nav></div></header>`;
+      <nav>${right || ""}${LESSON_LIST.length && view !== "learn" ? '<a href="#/learn">Visual notes</a>' : ""}</nav></div></header>`;
   }
 
   // ------------------------------------------------------------ home
@@ -200,6 +209,7 @@
         </div>
         <button class="btn btn-primary btn-big" data-act="start"${cur || empty ? " disabled" : ""}>Start mock exam</button>
         ${cur ? '<p class="note">Finish or submit the exam in progress first.</p>' : ""}
+        ${dirNote()}
         ${partial ? `<p class="note">Only ${READY.map((p) => esc(partName(p))).join(", ")} ${READY.length > 1 ? "have" : "has"} questions so far, so the exam has only ${READY.length > 1 ? "those parts" : "that part"}.</p>` : ""}
         <p class="note">${E.materials ? `Have your materials ready, as in the real exam (${esc(E.materials)}). ` : ""}Answers save as you choose them, so refreshing the page loses nothing.</p>
       </section>
@@ -212,12 +222,33 @@
           <small>${p.n} per exam · ${p.pts} points each</small><small class="count">${count(p.type)} in the bank</small></a>`).join("")}</div>
       </section>
 
+      ${LESSON_LIST.length ? `<section class="panel">
+        <h2>Visual notes</h2>
+        <p>Every concept the questions test, drawn as diagrams: ${LESSON_LIST.length} short lessons. When you get a question wrong, its diagram opens under the explanation. Each lesson also has a drill of its own questions.</p>
+        <div class="tiles">${CHAPTERS.map((c) => {
+          const ls = LESSON_LIST.filter((l) => l.ch === c.id);
+          const tricky = ls.filter((l) => l.tricky).length;
+          return `<a class="tile" href="#/learn/${esc(ls[0].id)}"><span class="tile-part">${esc(dirName(c.dir))}</span><b>${esc(c.title)}</b>
+            <small>${ls.length} lessons${tricky ? ` · ${tricky} tricky` : ""}</small></a>`;
+        }).join("")}</div>
+        <p class="note"><a href="#/learn">See all lessons</a></p>
+      </section>` : ""}
+
       <section class="panel">
         <h2>Your attempts</h2>
         ${historyHtml()}
       </section>
       <p class="foot">Attempts are saved in this browser only, so everyone who opens the link keeps their own history.</p>
     </main>`;
+  }
+
+  // Some directions have no questions yet: the exam then comes from the others.
+  function dirNote() {
+    const have = DIRS.filter((d) => count(null, d.id));
+    if (!have.length || have.length === DIRS.length) return "";
+    const names = have.map((d) => esc(d.name)).join(" and ");
+    const rest = DIRS.filter((d) => !count(null, d.id)).map((d) => esc(d.name)).join(" and ");
+    return `<p class="note">Only ${names} ${have.length > 1 ? "have" : "has"} questions so far, so every question comes from ${names} for now. ${rest} will be added later.</p>`;
   }
 
   function historyHtml() {
@@ -397,6 +428,35 @@
     }).join("");
   }
 
+  // The visual lesson under a marked question: open when the answer is wrong, folded when it's right.
+  // A folded lesson is drawn only when it is opened. visOpen remembers what you opened or closed.
+  const visOpen = {};
+  function visualBox(q, att, ok) {
+    const l = LESSONS[q.lesson];
+    if (!l) return "";
+    const key = att.id + ":" + q.id;
+    // In a drill the lesson's diagram is already at the top, so it stays folded under each question.
+    const drill = view === "practice" && store.practice && store.practice.lesson === l.id;
+    const open = key in visOpen ? visOpen[key] : !ok && !drill;
+    return `<details class="visual" data-lesson="${esc(l.id)}" data-key="${esc(key)}"${open ? " open" : ""}>
+      <summary><span>See it visually: ${esc(l.title)}</span>${l.tricky ? '<span class="badge-tricky">Tricky</span>' : ""}</summary>
+      <div class="visual-slot">${open ? lessonBody(l, true) : ""}</div></details>`;
+  }
+  function lessonHtml(l) {
+    try { return V.render(l); } catch (e) { return `<p class="muted">This diagram couldn't be drawn (${esc(e.message)}).</p>`; }
+  }
+  function lessonBody(l, links) {
+    const n = lessonCount(l.id);
+    return lessonHtml(l) + (links ? `<p class="visual-links"><a href="#/learn/${esc(l.id)}">Open in visual notes</a>${n ? ` · <a href="#/drill/${esc(l.id)}">Drill this concept (${n} question${n === 1 ? "" : "s"})</a>` : ""}</p>` : "");
+  }
+  app.addEventListener("toggle", (e) => {
+    const d = e.target;
+    if (!d.matches || !d.matches("details[data-lesson]")) return;
+    if (d.dataset.key) visOpen[d.dataset.key] = d.open;
+    const slot = d.querySelector(".visual-slot");
+    if (d.open && slot && !slot.innerHTML.trim()) slot.innerHTML = lessonBody(LESSONS[d.dataset.lesson], !!d.dataset.key);
+  }, true);
+
   function ptsLabel(max, got) { return got == null ? `${max} pts` : `${got} / ${max} pts`; }
   function whyBox(why) { return why ? `<div class="why"><b>Why:</b> ${md(why)}</div>` : ""; }
   // "I think the answer key is wrong": noted for a later check, never added to the score.
@@ -440,7 +500,7 @@
     if (review) {
       after = (G.answered(given) ? "" : '<p class="muted">Not answered.</p>') +
         (multi && !ok && G.answered(given) ? `<p class="answer-line">Your answer: <b>${answerText(q, given)}</b> · Correct answer: <b>${answerText(q, q.correct)}</b></p>` : "") +
-        whyBox(q.why) + (!ok && G.answered(given) ? disputeBtn(att, q.id) : "");
+        whyBox(q.why) + visualBox(q, att, ok) + (!ok && G.answered(given) ? disputeBtn(att, q.id) : "");
     } else if (mode === "practice") {
       after = `<div class="check-row"><button class="btn" data-check="${esc(q.id)}">Check answer</button></div>`;
     }
@@ -487,11 +547,115 @@
             ${dirRows ? `<tr><th colspan="4">By direction</th></tr>${dirRows}` : ""}</tbody></table>
         </div>
       </div>
+      ${revisitHtml(att, r)}
       <div class="row-btns">
         <a class="btn btn-primary" href="#/">Take another mock exam</a>
         ${weakest ? `<a class="btn" href="#/practice/${weakest}">Practise ${esc(partName(weakest))} (your weakest)</a>` : ""}
       </div>
       ${questionsHtml(att, "review", r)}
+    </main>`;
+  }
+
+  // The lessons behind the questions you got wrong, most missed first.
+  function revisitHtml(att, r) {
+    const miss = {};
+    att.order.forEach((e) => {
+      const q = G.findQ(att, e.key);
+      if (!r.ok[q.id] && LESSONS[q.lesson]) miss[q.lesson] = (miss[q.lesson] || 0) + 1;
+    });
+    const ids = Object.keys(miss).sort((a, b) => miss[b] - miss[a]);
+    if (!ids.length) return "";
+    return `<section class="panel"><h2>Concepts to revisit</h2>
+      <p class="muted">You missed questions on these. Each has a diagram; the drill gives you more questions on just that concept.</p>
+      <ul class="revisit-list">${ids.map((id) => `<li><a href="#/learn/${esc(id)}">${esc(LESSONS[id].title)}</a>
+        <span class="badge-miss">${miss[id]} wrong</span>${LESSONS[id].tricky ? '<span class="badge-tricky">Tricky</span>' : ""}
+        ${lessonCount(id) ? `<a class="btn small" href="#/drill/${esc(id)}">Drill</a>` : ""}</li>`).join("")}</ul></section>`;
+  }
+
+  // ------------------------------------------------------------ visual notes
+  // How often each lesson's questions were answered wrong, in saved exams and the current practice set.
+  function missedByLesson() {
+    const miss = {};
+    const add = (att, only) => {
+      const r = G.grade(att);
+      att.order.forEach((e) => {
+        if (only && !only[e.key]) return;
+        const q = G.findQ(att, e.key);
+        if (q && q.lesson && !r.ok[q.id]) miss[q.lesson] = (miss[q.lesson] || 0) + 1;
+      });
+    };
+    store.history.forEach((att) => add(att));
+    if (store.practice && store.practice.att) add(store.practice.att, store.practice.checked);
+    return miss;
+  }
+
+  function renderLearn(id) {
+    const miss = missedByLesson();
+    const badges = (l) => `${l.tricky ? '<span class="badge-tricky">Tricky</span>' : ""}${miss[l.id] ? `<span class="badge-miss" title="Answered wrong ${miss[l.id]} time(s)">${miss[l.id]}×</span>` : ""}`;
+    const toc = CHAPTERS.map((c) => `<h3>${esc(c.title)}</h3><ol>${LESSON_LIST.filter((l) => l.ch === c.id).map((l) =>
+      `<li><a href="#/learn/${esc(l.id)}"${l.id === id ? ' class="on" aria-current="page"' : ""}><span>${esc(l.title)}</span>${badges(l)}</a></li>`).join("")}</ol>`).join("");
+    const legend = `<p class="legend"><span><span class="badge-tricky">Tricky</span> a concept that is easy to get wrong</span>
+      <span><span class="badge-miss">2×</span> how often you answered its questions wrong</span></p>`;
+    let main;
+    if (id) {
+      const l = LESSONS[id];
+      const i = LESSON_LIST.indexOf(l);
+      const prev = LESSON_LIST[i - 1], next = LESSON_LIST[i + 1];
+      const ch = CHAPTERS.find((c) => c.id === l.ch);
+      const n = lessonCount(id);
+      document.title = `${l.title} – Visual notes – ${SITE_NAME}`;
+      main = `<p class="crumb"><a href="#/learn">Visual notes</a> › ${esc(dirName(ch.dir))} · ${esc(ch.title)}</p>
+        <div class="lesson-head"><h1>${esc(l.title)}</h1>${badges(l)}</div>
+        ${lessonHtml(l)}
+        <div class="lesson-actions">${n ? `<a class="btn btn-primary" href="#/drill/${esc(id)}">Test yourself: ${n} question${n === 1 ? "" : "s"}</a>` : '<span class="muted">No questions on this lesson yet.</span>'}</div>
+        <nav class="lesson-nav">${prev ? `<a href="#/learn/${esc(prev.id)}">← ${esc(prev.title)}</a>` : ""}${next ? `<a class="next" href="#/learn/${esc(next.id)}">${esc(next.title)} →</a>` : ""}</nav>`;
+    } else {
+      document.title = "Visual notes – " + SITE_NAME;
+      main = `<h1 class="quiz-title">Visual notes</h1>
+        <p class="lead learn-intro">The concepts behind the questions, as diagrams. Read a lesson, then test yourself on just that concept.</p>
+        ${legend}
+        <div class="chapter-grid">${CHAPTERS.map((c) => `<section class="chapter-card"><p class="tile-part">${esc(dirName(c.dir))}</p><h2>${esc(c.title)}</h2>
+          <ol>${LESSON_LIST.filter((l) => l.ch === c.id).map((l) => `<li><a href="#/learn/${esc(l.id)}">${esc(l.title)}</a>${badges(l)}</li>`).join("")}</ol></section>`).join("")}</div>`;
+    }
+    app.innerHTML = `${topbar('<a href="#/">Home</a>' + (READY.length ? `<a href="#/practice/${READY[0]}">Practice</a>` : ""))}
+    <main class="wrap learn"><div class="learn-layout${id ? " has-lesson" : ""}">
+      <aside class="learn-toc" aria-label="All lessons">${toc}</aside>
+      <section class="learn-main">${main}</section></div></main>`;
+  }
+
+  // A practice set on one lesson: up to PRACTICE_N questions of any type.
+  function newDrill(id) {
+    store.practice = { lesson: id, dir: "", att: G.build(BANK, { kind: "practice", lesson: id, limit: PRACTICE_N }), checked: {} };
+    save(true);
+  }
+
+  function renderDrill(id) {
+    const l = LESSONS[id];
+    const n = lessonCount(id);
+    document.title = `Drill: ${l.title} – ${SITE_NAME}`;
+    const crumb = `<p class="crumb"><a href="#/learn">Visual notes</a> › <a href="#/learn/${esc(id)}">${esc(l.title)}</a></p>`;
+    if (!n) {
+      app.innerHTML = `${topbar('<a href="#/">Home</a>')}<main class="wrap practice">${crumb}<h1>Drill: ${esc(l.title)}</h1>
+        <p class="muted">There are no questions on this lesson yet.</p></main>`;
+      return;
+    }
+    const P0 = store.practice;
+    if (!P0 || P0.lesson !== id || !P0.att.parts || !P0.att.parts.length) newDrill(id);
+    const P = store.practice, att = P.att;
+    const r = G.grade(att);
+    let done = 0, right = 0;
+    att.order.forEach((e) => { if (P.checked[e.key]) { done++; if (r.ok[e.key]) right++; } });
+    const i = LESSON_LIST.indexOf(l), next = LESSON_LIST[i + 1];
+    app.innerHTML = `${topbar('<a href="#/">Home</a>')}
+    <main class="wrap practice">
+      ${crumb}
+      <div class="pbar"><div><h1>Drill: ${esc(l.title)}</h1><p class="muted">${att.order.length} of the ${n} question${n === 1 ? "" : "s"} on this concept · mixed question types · no timer</p></div>
+        <div class="pstats"><span>Checked <b>${done}</b> of ${att.order.length} · <b>${right}</b> correct</span>
+        <button class="btn" data-act="check-all">Check all</button><button class="btn" data-act="new-set">${n > PRACTICE_N ? "New set" : "Shuffle again"}</button></div></div>
+      <details class="visual study" data-lesson="${esc(id)}"><summary><span>Study the diagram first</span>${l.tricky ? '<span class="badge-tricky">Tricky</span>' : ""}</summary><div class="visual-slot"></div></details>
+      ${questionsHtml(att, "practice")}
+      <div class="row-btns center"><a class="btn" href="#/learn/${esc(id)}">Back to the lesson</a>
+        ${next ? `<a class="btn btn-primary" href="#/learn/${esc(next.id)}">Next lesson: ${esc(next.title)}</a>` : ""}</div>
     </main>`;
   }
 
@@ -517,7 +681,7 @@
       return;
     }
     const P0 = store.practice;
-    if (!P0 || P0.part !== part || (P0.dir || "") !== dir || !P0.att.parts || !P0.att.parts.length) newPractice(part, dir);
+    if (!P0 || P0.lesson || P0.part !== part || (P0.dir || "") !== dir || !P0.att.parts || !P0.att.parts.length) newPractice(part, dir);
     const P = store.practice, att = P.att;
     const r = G.grade(att);
     let done = 0, right = 0;
@@ -544,9 +708,13 @@
     if (view === "practice" && store.practice) return store.practice.att;
     return null;
   }
+  function rerenderPractice() {
+    const P = store.practice;
+    if (P.lesson) renderDrill(P.lesson); else renderPractice(P.part, P.dir || "");
+  }
   function rerenderMarked() {
     if (view === "review") keepScroll(() => renderReview(location.hash.split("/")[2]));
-    else if (view === "practice") keepScroll(() => renderPractice(store.practice.part, store.practice.dir || ""));
+    else if (view === "practice") keepScroll(rerenderPractice);
   }
 
   // Plain text of the disputed questions, to paste into a chat or an email and get them checked.
@@ -628,7 +796,7 @@
     if (el.dataset.check && view === "practice") {
       store.practice.checked[el.dataset.check] = true;
       save(true);
-      keepScroll(() => renderPractice(store.practice.part, store.practice.dir || ""));
+      keepScroll(rerenderPractice);
       return;
     }
     if (el.dataset.dispute) {
@@ -662,11 +830,12 @@
       case "check-all":
         store.practice.att.order.forEach((x) => { store.practice.checked[x.key] = true; });
         save(true);
-        keepScroll(() => renderPractice(store.practice.part, store.practice.dir || ""));
+        keepScroll(rerenderPractice);
         return;
       case "new-set":
-        newPractice(store.practice.part, store.practice.dir || "");
-        renderPractice(store.practice.part, store.practice.dir || "");
+        if (store.practice.lesson) newDrill(store.practice.lesson);
+        else newPractice(store.practice.part, store.practice.dir || "");
+        rerenderPractice();
         window.scrollTo(0, 0);
         return;
       case "copy-disputes": {

@@ -67,7 +67,8 @@
 
   // The question as saved in an attempt: options shuffled, and the key moved with them.
   function snap(q) {
-    var s = { id: q.id, type: q.type, dir: q.dir, area: q.area || "", q: q.q, code: q.code || "", why: q.why || "" };
+    var s = { id: q.id, type: q.type, dir: q.dir, area: q.area || "", q: q.q, code: q.code || "", why: q.why || "",
+      lesson: q.lesson || "" };
     if (q.type === "tf") { s.correct = tfKey(q.answer); return s; }
     var order = keepsOrder(q) ? range(q.options.length) : shuffle(range(q.options.length));
     var key = keyOf(q);
@@ -103,13 +104,18 @@
   //   parts                - part ids to include (default: all)
   //   dir                  - only questions from this direction (practice)
   //   n                    - questions per part instead of the exam's number (practice)
+  //   lesson               - only questions linked to this visual lesson (drill)
+  //   limit                - at most this many questions in all, of any type (drill)
   // The direction quotas apply only to a full-size exam. A part with no questions is left out.
   function build(bank, opts) {
     opts = opts || {};
-    var all = allQuestions(bank).filter(function (q) { return !opts.dir || q.dir === opts.dir; });
+    var all = allQuestions(bank).filter(function (q) {
+      return (!opts.dir || q.dir === opts.dir) && (!opts.lesson || q.lesson === opts.lesson);
+    });
+    if (opts.limit) all = pick(all, opts.limit, {}, { ids: {}, groups: {} });
     var want = opts.parts || PARTS.map(function (p) { return p.id; });
     var att = {
-      id: newId(), kind: opts.kind || "exam", dir: opts.dir || "",
+      id: newId(), kind: opts.kind || "exam", dir: opts.dir || "", lesson: opts.lesson || "",
       startedAt: Date.now(), minutes: opts.minutes || 0, conditions: !!opts.conditions,
       deadline: opts.minutes ? Date.now() + opts.minutes * 60000 : 0,
       leaves: 0, flags: {}, disputes: {}, q: {}, a: {}, pts: {}
@@ -122,8 +128,9 @@
     att.parts.forEach(function (id) {
       var p = part(id);
       var pool = all.filter(function (q) { return q.type === p.type; });
-      var quota = opts.dir || opts.n ? {} : p.quota;
-      att.q[id] = pick(pool, opts.n || p.n, quota, taken).map(snap);
+      var quota = opts.dir || opts.n || opts.limit ? {} : p.quota;
+      var n = opts.limit ? pool.length : opts.n || p.n;
+      att.q[id] = pick(pool, n, quota, taken).map(snap);
       att.pts[id] = p.pts;
     });
     att.order = numbering(att);

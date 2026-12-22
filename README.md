@@ -4,7 +4,7 @@ A timed practice exam in the format of the **Preliminary Stage** written exam of
 
 **Take it here: https://vireakpanhaccc.github.io/huawei-ict-mock-exam/**
 
-**Status:** the question bank is empty. The home page says so and the Start button stays off until questions are added.
+**Status:** 260 openEuler questions (course chapters 1–5) with 46 visual lessons. openGauss and Kunpeng have no questions yet, so for now every exam question comes from openEuler.
 
 ## Format
 
@@ -31,6 +31,8 @@ The outline gives only the total, not the points for each question type or the n
 - Every attempt draws new questions and shuffles the options. Options such as "All of the above" stay in place.
 - **Results**: score by question type and by direction.
 - **Disputes**: if you think the answer key is wrong, press **I think the answer key is wrong**. The official score doesn't change. The results page shows what the score would be, and **Copy** gives you a list of those questions to get checked.
+- **Visual notes**: every concept the questions test, drawn as diagrams (flows, state maps, tables, annotated commands and terminal output). A wrong answer opens its diagram under the explanation; a right one keeps it folded. Lessons marked **Tricky** cover concepts that are easy to get wrong.
+- **Drills**: each lesson has a "Test yourself" set of up to 10 questions on just that concept, of any question type. The results page lists the concepts to revisit, with a drill for each.
 - Scores are saved in the browser only. Nothing is sent anywhere.
 - Certification bonus points (up to +200 in the real Preliminary Stage) are not part of the mock score.
 
@@ -41,7 +43,8 @@ Open `index.html` in a browser. No server or build step is needed.
 ## Add questions
 
 - `bank/exam.js`: the format (parts, points, time, rules, directions and their quotas).
-- `bank/openeuler.js`, `bank/opengauss.js`, `bank/kunpeng.js`: the questions for each direction. The comment at the top of `bank/openeuler.js` shows the format. Answers are written as letters, as in most question sources: `answer: "B"`, `answer: "ACD"`; true-or-false questions use `answer: true` or `answer: false`.
+- `bank/openeuler.js`, `bank/opengauss.js`, `bank/kunpeng.js`: the questions for each direction. The comment at the top of `bank/openeuler.js` shows the format. Answers are written as letters, as in most question sources: `answer: "B"`, `answer: "ACD"`; true-or-false questions use `answer: true` or `answer: false`. `lesson: "id"` links a question to its visual lesson.
+- `bank/visual-openeuler.js`: the visual lessons and chapters for openEuler. `js/visual.js` draws them; the comment at its top lists the diagram types. A new direction gets its own `bank/visual-<direction>.js`, loaded in `index.html`.
 
 After editing, run:
 
@@ -49,7 +52,7 @@ After editing, run:
 node tools/check-bank.js
 ```
 
-It checks every question (ids, types, answer letters, duplicate options), checks that shuffling never moves the answer, and builds 500 exams to check the direction quotas.
+It checks every question (ids, types, answer letters, duplicate options), checks that shuffling never moves the answer, and builds 500 exams to check the direction quotas. It also draws every visual lesson, checks that each question's lesson exists, and builds drills for each lesson.
 
 ## Hosting
 
