@@ -226,6 +226,34 @@ window.LESSONS = window.LESSONS || {};
     { t: "flow", label: "Lockout", steps: [["10 wrong passwords", "", 6], ["\"The account has been locked.\"", "", 3], ["After 1 day, or ALTER USER u ACCOUNT UNLOCK", "unlocked", 2]], arrows: ["", ""] }
   ], key: ["At least 8 characters and 3 of 4 kinds.", "10 failures → locked for 1 day.", "Password valid 90 days; reuse blocked for 60 days."] },
 
+  { id: "og-access", ch: "og3", title: "Access control: the gates every connection passes", tricky: true, blocks: [
+    { t: "flow", label: "Getting in", steps: [
+      ["1 · Listening?", "the address and port the server listens on", 1],
+      ["2 · pg_hba.conf", "a line for this type, database, user and address", 2],
+      ["3 · Authentication", "sha256 password or certificate, in time (authentication timeout, 60 s)", 3]] },
+    { t: "flow", label: "Staying in", steps: [
+      ["4 · Account OK?", "can log in, not locked, password not expired", 4],
+      ["5 · Room left?", "server, database and user connection limits", 5],
+      ["6 · Session", "closed after the idle time in session timeout", 2]] },
+    { t: "compare", cols: ["Limit on", "Set with", "Seen in", "When it's full"], rows: [
+      ["the whole server", "max_connections (restart needed)", "SHOW max_connections;", "new logins refused, but the sysadmin reserved slots stay free for admins"],
+      ["one database", "CONNECTION LIMIT in CREATE or ALTER DATABASE", "pg_database, column datconnlimit", "too many connections for database"],
+      ["one user", "CONNECTION LIMIT in CREATE or ALTER USER", "pg_roles, column rolconnlimit", "too many connections for role"]] },
+    { t: "code", title: "Checked on openGauss 7.0", lines: [
+      ["CREATE USER u1 PASSWORD 'Test@1234' CONNECTION LIMIT 1;", "", 1],
+      ["-- u1 opens a second session:", "", 7],
+      ["FATAL:  too many connections for role \"u1\"", "", 6],
+      ["ALTER USER u1 CONNECTION LIMIT -1;", "-1 = no limit (the default)", 2]] },
+    { t: "compare", cols: ["Parameter", "Controls", "Takes effect"], rows: [
+      ["authentication_timeout", "time allowed to finish logging in (60 s)", "reload"],
+      ["session_timeout", "idle time before a session is closed; 0 = never", "per session or reload"],
+      ["max_connections", "total sessions", "restart"],
+      ["sysadmin_reserved_connections", "slots kept for admins (3)", "restart"]] },
+    { t: "compare", cols: ["Connect with", "What it is"], rows: [
+      ["gsql", "the command-line terminal (CLI)"], ["Data Studio", "graphical client (GUI)"],
+      ["JDBC", "driver for **Java** applications"], ["ODBC · libpq", "drivers for C/C++ and many other tools"], ["psycopg2", "**Python** driver"]] }
+  ], key: ["Limits: server = max_connections; database and user = CONNECTION LIMIT (-1 = none).", "authentication_timeout = time to log in; session_timeout = idle time before disconnect.", "Java → JDBC; C → ODBC/libpq; Python → psycopg2; humans → gsql or Data Studio."] },
+
   // ================================================================ 4 · Databases and objects
   { id: "og-db-ts", ch: "og4", title: "Databases and tablespaces", tricky: true, blocks: [
     { t: "cards", cols: 3, items: [

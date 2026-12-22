@@ -669,4 +669,37 @@ window.BANK.openGauss = [
     ["m", "Where can you learn about openGauss?", ["opengauss.org documentation and courses", "The Gitee repositories", "The community forum and meetups", "Editing system catalogs on a production server"], "ABC",
       "Never experiment on production catalogs."]
   ]);
+
+  // Outline check (2026-12-23): "Access control" (connection control) and "development tools for connecting".
+  add("og-access", "Access control", [
+    ["s", "User u1 was created with `CONNECTION LIMIT 1` and already has a session open. What happens when u1 opens a second one?",
+      ["It succeeds, and the first session is closed", "It waits until the first session ends", "It is refused: FATAL: too many connections for role \"u1\"", "It succeeds, because the limit only counts remote sessions"], "C",
+      "Checked on openGauss 7.0. The limit counts the user's sessions at the same time."],
+    ["s", "Which catalog column shows a user's connection limit?", ["datconnlimit in pg_database", "rolconnlimit in pg_roles", "max_connections in pg_settings", "rolcanlogin in pg_roles"], "B",
+      "datconnlimit is the per-database limit, max_connections the server-wide total, rolcanlogin whether the role may log in at all."],
+    ["tf", "A connection limit of -1 means there is no limit.", true,
+      "-1 is the default for new users and databases (checked in pg_roles.rolconnlimit and pg_database.datconnlimit). `ALTER USER u1 CONNECTION LIMIT -1;` removes a limit."],
+    ["s", "Which statement limits the database sales to 50 sessions at a time?",
+      ["ALTER USER sales CONNECTION LIMIT 50;", "SET max_connections = 50;", "GRANT CONNECT ON DATABASE sales TO PUBLIC;", "ALTER DATABASE sales CONNECTION LIMIT 50;"], "D",
+      "One more gives FATAL: too many connections for database \"sales\" (checked). `ALTER DATABASE sales WITH CONNECTION LIMIT 50;` works too."],
+    ["s", "You raise max_connections with gs_guc. When does the new value take effect?",
+      ["Immediately, for new sessions", "After the database is restarted", "After gs_guc reload", "When statistics are next collected"], "B",
+      "max_connections is a postmaster parameter (checked in pg_settings.context), like port and ssl."],
+    ["s", "What is sysadmin_reserved_connections for?",
+      ["It keeps some connection slots for administrators, so they can still log in when the server is full", "It limits how many administrator accounts may exist", "It reserves memory for the system catalogs", "It sets how many failed logins lock an administrator"], "A",
+      "It was 3 in the openGauss 7.0 image. Ordinary users share what's left of max_connections."],
+    ["tf", "session_timeout closes a client session that has been idle longer than the set time; 0 turns this off.", true,
+      "The documentation gives 10 min as the default; the Docker image used for checking had 0. It frees slots held by forgotten sessions."],
+    ["s", "A client opens a connection but never finishes the password exchange. Which parameter decides how long the server waits before dropping it?",
+      ["session_timeout", "password_lock_time", "authentication_timeout", "statement_timeout"], "C",
+      "60 s by default (checked). session_timeout is for idle sessions after login; password_lock_time is how long a locked account stays locked."],
+    ["m", "Which of the following limit how many sessions can be open?",
+      ["max_connections", "CONNECTION LIMIT on a user", "password_lock_time", "CONNECTION LIMIT on a database"], "ABD",
+      "password_lock_time is how long an account stays locked after too many wrong passwords."],
+    ["s", "Which driver interface is made for Java applications that connect to openGauss?", ["ODBC", "JDBC", "psycopg2", "gs_dump"], "B",
+      "ODBC and libpq serve C/C++ and many tools, psycopg2 serves Python; gs_dump is an export tool, not a driver."],
+    ["m", "Which can you use to connect to an openGauss database and run SQL?",
+      ["gsql (command-line terminal)", "Data Studio (graphical client)", "gs_checkos", "A JDBC or ODBC driver inside an application"], "ABD",
+      "gs_checkos checks OS settings before installation; it doesn't connect to a database."]
+  ]);
 })();

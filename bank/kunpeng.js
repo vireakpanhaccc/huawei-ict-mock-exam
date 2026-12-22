@@ -197,4 +197,37 @@ window.BANK.kunpeng = [
       "The sectors include carriers, government, finance, gaming, media and entertainment, and intelligent security."],
     ["m", "Which are Kunpeng general solutions named in the course?", ["HPC", "BigData Pro", "Kunpeng BoostKit for SDS", "Sysbench"], "ABC", "Sysbench is a benchmark tool.", { group: "kp-solution-name" }]
   ]);
+
+  // Outline check (2026-12-23): Porting Advisor installation and deployment, System Diagnosis, memory tuning.
+  add("kp-devkit", "Porting Advisor", [
+    ["s", "On which servers can you install the Kunpeng DevKit Porting Advisor?",
+      ["Only on a Kunpeng server", "Only on an x86 server", "On an x86 server or a Kunpeng server (a Kunpeng server is preferred)", "Only on a Windows desktop"], "C",
+      "The installation guide allows one x86 or one Kunpeng server. Scanning x86 code on an x86 machine before moving it is common."],
+    ["m", "Which working modes does Porting Advisor offer?", ["WebUI in a browser", "A smartphone app", "Command line (CLI)", "IDE plug-in for VS Code"], "ACD",
+      "All three use the same analysis engine on the server."],
+    ["s", "You unpacked the DevKit package on the server. How do you start the installation?",
+      ["Run ./install.sh", "Double-click setup.exe", "Run make install in /usr/src", "Copy the files to /etc/init.d"], "A",
+      "The script asks for the mode and, for Web mode, the install directory (default /opt), the server IP and the HTTPS port. Web mode needs root."],
+    ["tf", "In Web mode you use Porting Advisor from a browser over HTTPS, connected to the server where it is installed.", true,
+      "Recent DevKit versions use HTTPS port 8086 by default; the installer lets you change it."],
+    ["s", "You only need porting assessment and source scanning, not the profilers. What does the guide suggest installing?",
+      ["The full DevKit plus BoostKit", "The Porting Advisor-only package", "Nothing: Porting Advisor is built into GCC", "openGauss"], "B",
+      "Installing only the tool you need keeps unused parts from taking resources."]
+  ]);
+  add("kp-devkit", "DevKit tools", [
+    ["s", "A C service's memory use grows for days until it is killed. Which DevKit tool finds the leak points and links them to the call stack and source line?",
+      ["Porting Advisor", "Java Profiler", "Tuning Assistant", "System Diagnosis"], "D",
+      "System Diagnosis looks for memory that is never freed or freed wrongly. Java Profiler is for JVM heaps."],
+    ["m", "Which can System Diagnosis do?",
+      ["Find memory leaks", "Rewrite x86 assembly into Arm assembly", "Diagnose network packet loss", "Pressure-test storage I/O (throughput, IOPS, latency)"], "ACD",
+      "Rewriting code isn't its job: Porting Advisor points out code to change, and you change it."]
+  ]);
+  add("kp-tuning", "Performance tuning", [
+    ["s", "Why can huge pages speed up a database that uses a lot of memory?",
+      ["They compress memory so more fits in RAM", "Each TLB entry covers much more memory, so there are fewer TLB misses", "They turn swapping off completely", "They raise the CPU clock speed"], "B",
+      "With 4 KB pages a 64 GB buffer needs about 16 million page mappings; with 2 MB pages, 512 times fewer."],
+    ["tf", "Lowering vm.swappiness (60 by default) makes the kernel less eager to swap application memory out to disk.", true,
+      "See it with `cat /proc/sys/vm/swappiness`, change it with `sysctl vm.swappiness=10`. Measure before and after."]
+
+  ]);
 })();

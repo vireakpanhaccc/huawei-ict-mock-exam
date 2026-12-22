@@ -56,7 +56,18 @@ window.LESSONS = window.LESSONS || {};
       { to: ["Tuning Assistant + System Diagnosis", "tuning guidance · resource diagnosis", 4], go: "tune / diagnose", back: "guidance / findings" }
     ] },
     { t: "flow", steps: [["Assess", "software/package feasibility", 7], ["Scan source", "find portability issues and suggestions", 1], ["Edit and rebuild", "apply fixes, produce target package", 2], ["Verify", "test the result on target", 3]] },
-    { t: "tip", text: "Porting Advisor supports assessment, source-code analysis and package rebuild workflows. Use the current official guide for installation and deployment details; interfaces and deployment options vary by release." }
+    { t: "flow", label: "Installing and deploying Porting Advisor", steps: [
+      ["Pick a server", "one x86 **or** Kunpeng server (Kunpeng preferred)", 7],
+      ["Get the package", "the full DevKit, or the **Porting Advisor-only** package", 1],
+      ["Run ./install.sh", "choose the mode; Web mode needs **root**", 2],
+      ["Open the WebUI", "https://<server IP>:<port> in a browser (8086 by default in recent versions)", 3]] },
+    { t: "cards", cols: 3, items: [["WebUI", "in a browser, several users", "", 1], ["CLI", "command line, scripts", "", 2], ["IDE plug-in", "VS Code", "", 3]] },
+    { t: "compare", cols: ["Tool", "Reach for it when…"], rows: [
+      ["System Profiler", "you need system-wide performance data and the **hotspot functions**"],
+      ["Java Profiler", "a **Java** program: heap, GC, threads, hot methods"],
+      ["Tuning Assistant", "you want guided tuning: it links metrics, hotspot functions and system configuration into a **resource consumption chain**"],
+      ["System Diagnosis", "something is wrong: **memory leaks** (with call stack and source line), **network packet loss**, storage I/O limits (pressure test: throughput, IOPS, latency)"]] },
+    { t: "tip", text: "Ports and installer menus change between DevKit releases. Know the three modes, the x86-or-Kunpeng choice and which tool fits which job." }
   ], key: ["Porting Advisor helps find and address portability issues; it does not replace target testing.", "Choose profilers by workload: Java Profiler for JVM, System Profiler for system hotspots."] },
   { id: "kp-boostkit", ch: "kp4", title: "BoostKit: application enablement", blocks: [
     { t: "compare", cols: ["Toolkit", "Main purpose", "Examples"], rows: [["DevKit", "develop, port, profile and diagnose", "Porting Advisor, profilers"], ["BoostKit", "application enablement and acceleration", "libraries and scenario solutions"]] },
@@ -72,6 +83,10 @@ window.LESSONS = window.LESSONS || {};
     { t: "compare", cols: ["Subsystem", "HCIA-level checks"], rows: [["CPU", "profile hotspots; bind workload/interrupts when justified"], ["Memory", "NUMA placement; huge pages when workload benefits"], ["Drive I/O", "measure latency/queue; check I/O scheduler"], ["Network", "check NIC queues, interrupts and offloads"], ["Java", "measure heap pressure and GC behavior before changing heap or collector"]] },
     { t: "flow", steps: [["Measure", "identify the limiting subsystem", 7], ["Analyze", "confirm cause with metrics/profiles", 1], ["Change one thing", "NUMA, I/O, network or JVM setting", 3], ["Repeat workload", "compare against target and baseline", 2]] },
     { t: "compare", cols: ["Subsystem", "Look with", "Typical tuning"], rows: [["CPU", "top, perf, mpstat", "core / NUMA binding (taskset, numactl), interrupt binding"], ["Memory", "free, vmstat, numastat", "NUMA-local memory, huge pages"], ["Drive I/O", "iostat", "I/O scheduler, read-ahead, RAID / cache settings"], ["Network", "sar -n DEV, ethtool", "NIC multi-queue, interrupt binding, offloads"], ["Java", "GC logs, Java Profiler", "heap size (-Xms = -Xmx), collector choice"]] },
+    { t: "compare", cols: ["Memory setting", "Effect"], rows: [
+      ["Huge pages", "one TLB entry covers e.g. **2 MB** instead of 4 KB → far fewer TLB misses for big memory users such as databases"],
+      ["vm.swappiness (60 by default)", "lower = keep application memory in RAM longer; `sysctl vm.swappiness=10`"],
+      ["NUMA-local memory", "`numactl --membind` keeps memory on the node that uses it"]] },
     { t: "tip", text: "NUMA binding, huge pages, I/O schedulers and NIC settings are workload-dependent. Keep a baseline and change one relevant area at a time." }
   ], key: ["Choose tuning methods from measured evidence.", "Retest after changing CPU, memory, drive I/O, network or JVM settings."] },
   { id: "kp-ecosystem", ch: "kp5", title: "Kunpeng community and solutions", blocks: [

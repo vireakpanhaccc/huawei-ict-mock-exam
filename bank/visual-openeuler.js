@@ -11,7 +11,7 @@ window.CHAPTERS = (window.CHAPTERS || []).concat([
   { id: "oe5", dir: "openEuler", title: "5 · Storage and network" },
   { id: "oe6", dir: "openEuler", title: "6 · Shell scripts" },
   { id: "oe7", dir: "openEuler", title: "7 · The iSula container engine" },
-  { id: "oe8", dir: "openEuler", title: "8 · Kernel essentials (outline items not in the slides)" }
+  { id: "oe8", dir: "openEuler", title: "8 · Kunpeng and kernel essentials (outline items not in the slides)" }
 ]);
 window.LESSONS = window.LESSONS || {};
 [
@@ -128,7 +128,12 @@ window.LESSONS = window.LESSONS || {};
         ["Official website", "openeuler.org", "the main portal"], ["Code hosting", "**gitee.com/openeuler**", "repositories, issues, pull requests"],
         ["Document center", "docs.openeuler.org", "user and developer guides"], ["Forum", "forum.openeuler.org", "questions and tutorials"],
         ["QuickIssue", "quickissue.openeuler.org", "search and submit issues"], ["Mailing lists", "openeuler.org/…/mailing-list", "talk with SIG members"]] },
-      { t: "flow", label: "Contributing", steps: [["Sign CLA"], ["Join a SIG"], ["Prepare dev environment"], ["Submit code"], ["Review code"]] }
+      { t: "flow", label: "Contributing", steps: [["Sign CLA", "first, before any code", 1], ["Join a SIG", "the group for your area", 2], ["Take an issue", "", 3], ["Set up dev env", "", 4], ["Submit and review code", "pull requests on Gitee", 5]] },
+      { t: "timeline", items: [
+        ["2019 (Dec)", "Huawei open-sources its server OS as **openEuler**; the community starts.", 1],
+        ["2020 (Mar)", "**20.03 LTS**, the first LTS release (kernel 4.19).", 2],
+        ["2021 (Nov)", "Huawei donates openEuler to the **OpenAtom Open Source Foundation**.", 3],
+        ["2022 → 2024", "**22.03 LTS** (kernel 5.10), **24.03 LTS** (kernel 6.6). Innovation releases in between, e.g. 24.09.", 4]] }
     ],
     key: ["Commercial distros charge for services; community distros are free.", "openEuler: free, open source, based on the Linux kernel, led by Huawei, donated to OpenAtom. It may be used commercially.", "`cat /etc/os-release` shows the release; `uname -r` the kernel version."]
   },
@@ -430,6 +435,12 @@ window.LESSONS = window.LESSONS || {};
         ["-qc / -qd", "config / doc files", "", 1], ["-qp", "a package file not installed", "", 1], ["-Uvh", "upgrade **or install**", "", 2], ["-Fvh", "upgrade **only if installed**", "", 2]] },
       { t: "code", title: "/etc/yum.repos.d/openEuler.repo", lines: [["[OS]", "repository ID", 1], ["name=OS", "description"], ["baseurl=https://repo.openeuler.org/…/OS/$basearch/", "http://, ftp:// or file:///", 2], ["metadata_expire=1h"], ["enabled=1", "1 on, 0 off", 3], ["gpgcheck=1", "verify signatures", 6], ["gpgkey=http://repo.openeuler.org/…/RPM-GPG-KEY-openEuler"]] },
       { t: "compare", cols: ["Task", "Command"], rows: [["Search", "`dnf search term`"], ["Details", "`dnf info pkg`"], ["Download only", "`dnf download pkg` (`--resolve` with dependencies)"], ["Add a repo", "`dnf config-manager --add-repo URL` (root)"], ["Enable / disable", "`dnf config-manager --set-enable` / `--set-disable ID`"], ["Local repo", "`createrepo --database /mnt/local_repo`"], ["Package groups", "`dnf group list` · `dnf group install \"Development Tools\"`"]] },
+      { t: "flow", label: "Installing from source code (checked on openEuler 24.03 with GNU hello)", steps: [
+        ["tar -xzf app-1.0.tar.gz", "unpack", 7], ["./configure", "checks the system, writes the Makefile; `--prefix=/opt/app` picks where", 1],
+        ["make", "compiles (needs gcc and make)", 2], ["make install", "copies into place, default **/usr/local** (root)", 3]] },
+      { t: "compare", cols: ["", "DNF / RPM", "From source"], rows: [
+        ["Dependencies", "resolved for you", "you install them yourself"], ["Remove or upgrade", "`dnf remove`, `dnf upgrade`", "by hand: RPM doesn't know the files"],
+        ["`rpm -qf /usr/local/bin/app`", "–", "**not owned by any package**"], ["Why choose it", "simple, signed, tracked", "newest version, custom compile options"]] },
       { t: "tip", text: "Main settings: **/etc/dnf/dnf.conf** (cachedir; best=True; installonly_limit=3; clean_requirements_on_remove=True). Repo files: **/etc/yum.repos.d/**." }
     ],
     key: ["rpm doesn't resolve dependencies; DNF does.", "`--nodeps` forces past dependencies: not advised."]
@@ -842,6 +853,28 @@ window.LESSONS = window.LESSONS || {};
   },
 
   // ================================================================ 8 · Kernel essentials (HCIA items in the exam outline, not in the slides)
+  {
+    id: "kunpeng-arch", ch: "oe8", title: "Inside the Kunpeng 920 processor", tricky: true,
+    blocks: [
+      { t: "stack", layers: [
+        ["TaiShan server", "1 or 2 (or 4) Kunpeng chips on a Huawei motherboard", 7],
+        ["Kunpeng 920 chip (SoC)", "**Armv8.2**, 7 nm, up to **64 cores**; 2 compute dies + 1 I/O die", 1],
+        ["Compute die (SCCL)", "up to 32 cores, its own memory controllers and L3 cache = **one NUMA node**", 2],
+        ["Core cluster (CCL)", "**4 cores**", 3],
+        ["Core (TaiShan v110)", "private **L1** 64 KB + 64 KB, private **L2** 512 KB", 4]], caption: "From the server down to one core. L3: about 1 MB per core, shared on the die." },
+      { t: "compare", cols: ["", "Arm (Kunpeng): RISC", "x86: CISC"], rows: [
+        ["Instruction length", "**fixed**, 32 bits", "variable, 1 to 15 bytes"],
+        ["Memory access", "only **load / store** instructions", "many instructions can use memory directly"],
+        ["Registers", "**31** general-purpose (AArch64)", "16 general-purpose (x86-64)"],
+        ["Result", "simple decoding, low power, many cores", "complex decoding"],
+        ["`uname -m`", "**aarch64**", "x86_64"]] },
+      { t: "split", cols: [
+        { h: "NUMA", c: 1, blocks: [{ t: "p", text: "Each die has its own memory. Reaching **local** memory is fast; memory on another die or socket is **remote** and slower. A 2-socket, 64-core server shows **4 NUMA nodes**: socket 0 = nodes 0–1, socket 1 = nodes 2–3." },
+          { t: "code", term: true, lines: [["$ numactl -H", "the nodes, their CPUs and memory", 1], ["$ numactl --cpunodebind=0 --membind=0 ./app", "keep app on node 0", 2], ["$ lscpu", "architecture, cores, NUMA nodes", 3]] }] },
+        { h: "Built into the chip", c: 3, blocks: [{ t: "cards", cols: 2, items: [["8 × DDR4", "memory channels", "", 3], ["PCIe 4.0 · CCIX", "expansion and accelerators", "", 3], ["100GE RoCE", "network ports", "", 3], ["SAS / SATA", "storage controllers", "", 3]] }] }] }
+    ],
+    key: ["Kunpeng 920 = Armv8.2 (aarch64), up to 64 cores, RISC.", "L1 and L2 per core; L3 shared on the die.", "One NUMA node per die: 2 per 64-core chip; keep memory local."]
+  },
   {
     id: "mem-paging", ch: "oe8", title: "Virtual memory, pages and the MMU", tricky: true,
     blocks: [

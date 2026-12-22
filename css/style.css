@@ -260,7 +260,8 @@ table.parts { border-collapse: collapse; width: 100%; max-width: 560px; }
 .visual-body { display: flex; flex-direction: column; gap: 16px; font-size: .95rem; }
 .v-block { min-width: 0; }
 .visual-body code, .v-card-k code, .v-seg-l code { white-space: nowrap; }
-.v-tip code { white-space: normal; overflow-wrap: anywhere; }
+.v-tip code, .v-step code { white-space: normal; overflow-wrap: anywhere; }
+.v-step > b, .v-step > span { overflow-wrap: anywhere; }
 .v-p { margin: 0; }
 .v-cap { margin: 6px 0 0; font-size: .84rem; color: var(--muted); }
 

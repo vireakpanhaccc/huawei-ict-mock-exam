@@ -4,15 +4,17 @@ A timed practice exam in the format of the **Preliminary Stage** written exam of
 
 **Take it here: https://vireakpanhaccc.github.io/huawei-ict-mock-exam/**
 
-**Status:** 850 questions and 107 visual lessons, all at Preliminary (HCIA) level:
+**Status:** 911 questions and 109 visual lessons, all at Preliminary (HCIA) level:
 
 | Direction | Questions | Of which from a mock exam | Visual lessons | Sources |
 |---|---|---|---|---|
-| openEuler | 428 | 62 (HCIA-openEuler mock) | 67 | course PDFs v1–v3 (chapters 1–7) + chapter 8 for outline items the slides don't cover |
-| openGauss | 299 | 42 (HCIA-openGauss V2.0 mock) | 28 | the outline's HCIA items + the mock exam |
-| Kunpeng Application Developer | 123 | — | 12 | the course summary (Kunpeng.txt) + the outline's HCIA items |
+| openEuler | 469 | 62 (HCIA-openEuler mock) | 68 | course PDFs v1–v3 (chapters 1–7) + chapter 8 for outline items the slides don't cover |
+| openGauss | 310 | 42 (HCIA-openGauss V2.0 mock) | 29 | the outline's HCIA items + the mock exam |
+| Kunpeng Application Developer | 132 | — | 12 | the course summary (Kunpeng.txt) + the outline's HCIA items |
 
 Questions taken from a mock exam carry an "HCIA-… mock exam" badge in practice and on the results page. Where a mock's answer key was wrong (openEuler Q12, Q18, Q35, Q38, Q43, Q52; openGauss Q22, Q33), the question uses the right answer and its explanation says what was changed. Facts were checked on real systems where possible: openEuler 24.03 LTS SP1 and openGauss 7.0 in containers, GCC 12 on aarch64.
+
+Every row of the outline's exam scope table that has a tick in the Preliminary (HCIA) column has a visual lesson and questions. That includes the openEuler rows the slides skip (Kunpeng processor architecture, memory, processes, networks, performance monitoring, installing from source), openGauss access control (connection limits, timeouts, connection tools) and Porting Advisor installation and deployment. Some lessons go beyond the ticked rows because your course material or a mock exam covers those topics (iSula containers, openEuler Intelligence, VACUUM/MOT/WDR, BoostKit names).
 
 ## Format
 
