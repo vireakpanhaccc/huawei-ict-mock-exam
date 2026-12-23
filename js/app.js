@@ -161,7 +161,17 @@
   function topbar(right) {
     return `<header class="topbar"><div class="wrap">
       <a class="brand" href="#/">${esc(SITE_NAME)} <span>${esc(E.tagline || "Exam simulator")}</span></a>
-      <nav>${right || ""}${LESSON_LIST.length && view !== "learn" ? '<a href="#/learn">Visual notes</a>' : ""}</nav></div></header>`;
+      <nav>${right || ""}${LESSON_LIST.length && view !== "learn" ? '<a href="#/learn">Visual notes</a>' : ""}</nav></div></header>${trackbar()}`;
+  }
+
+  // Switch between the competition tracks (js/tracks.js). Each track is its own page with its own
+  // questions and saved attempts. Hidden during an exam.
+  function trackbar() {
+    const tracks = window.TRACKS || [];
+    if (tracks.length < 2 || view === "exam") return "";
+    return `<nav class="trackbar" aria-label="Competition track"><div class="wrap"><span class="track-label">Track</span>${tracks.map((t) => t.id === E.track
+      ? `<span class="track on" aria-current="page">${esc(t.name)}</span>`
+      : `<a class="track" href="${esc(t.page)}">${esc(t.name)}</a>`).join("")}</div></nav>`;
   }
 
   // ------------------------------------------------------------ home

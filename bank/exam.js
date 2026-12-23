@@ -6,6 +6,8 @@
 // multiple-answer questions, 1000 points. Weighting: openEuler 50%, openGauss 30%,
 // Kunpeng Application Developer 20%. The Preliminary Stage tests the HCIA items of the scope.
 window.EXAM = {
+  track: "computing",  // js/tracks.js: the track switch under the top bar
+
   // Browser storage for attempts. Change it when the format changes so old attempts don't clash.
   storageKey: "huawei-ict-computing-mock-v2",
 

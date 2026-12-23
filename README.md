@@ -1,8 +1,11 @@
-# Huawei ICT Competition · Computing Track – Mock Exam
+# Huawei ICT Competition – Mock Exams (Computing and Cloud tracks)
 
-A timed practice exam in the format of the **Preliminary Stage** written exam of the Huawei ICT Competition 2026–2027 (Practice Competition, Computing Track), laid out like an online quiz.
+Timed practice exams in the format of the **Preliminary Stage** written exam of the Huawei ICT Competition 2026–2027 (Practice Competition), laid out like an online quiz. Each track has its own page, and the **Track** switch under the top bar moves between them.
 
-**Take it here: https://vireakpanhaccc.github.io/huawei-ict-mock-exam/**
+- **Computing Track: https://vireakpanhaccc.github.io/huawei-ict-mock-exam/**
+- **Cloud Track: https://vireakpanhaccc.github.io/huawei-ict-mock-exam/cloud.html**
+
+## Computing Track
 
 **Status:** 1069 questions and 109 visual lessons, all at Preliminary (HCIA) level:
 
@@ -16,9 +19,20 @@ Questions taken from a mock exam carry an "HCIA-… mock exam" badge in practice
 
 Every row of the outline's exam scope table that has a tick in the Preliminary (HCIA) column has a visual lesson and questions. That includes the openEuler rows the slides skip (Kunpeng processor architecture, memory, processes, networks, performance monitoring, installing from source), openGauss access control (connection limits, timeouts, connection tools) and Porting Advisor installation and deployment. Some lessons go beyond the ticked rows because your course material or a mock exam covers those topics (iSula containers, openEuler Intelligence, VACUUM/MOT/WDR, BoostKit names).
 
+## Cloud Track
+
+**Status:** 383 questions and 49 visual lessons, all at Preliminary (HCIA) level:
+
+| Direction | Questions | Visual lessons | Outline rows covered (the ones ticked for the Preliminary Stage) |
+|---|---|---|---|
+| Cloud | 247 | 32 | cloud computing basics; Huawei Cloud (regions, AZs, billing modes, IAM); compute (ECS, BMS, IMS, AS); networking (VPC, security groups, network ACLs, EIP, NAT Gateway, ELB, VPN); storage (EVS, OBS, SFS); databases (RDS, GeminiDB); cloud native architecture and infrastructure (containers, Kubernetes, Istio, CCE, CCI, SWR, ASM) |
+| AI | 136 | 17 | basic AI concepts; technology fields (computer vision, NLP, speech); cutting-edge AI (intelligent driving, reinforcement learning, AI agents); basics of large models (training, layering, RAG); Huawei full-stack AI and ModelArts (development environment, data management, training, inference, AI Gallery) |
+
+The questions are written from the outline's scope table and Huawei Cloud's own documentation. No course slides or mock exam were available for this track, so no question carries a mock-exam badge. Rows that are not ticked for the Preliminary Stage are left out: cloud migration, cloud service architecture design, AI algorithms (machine learning, deep learning), AI application development and large-model application development. Details that differ between Huawei Cloud versions or regions are avoided.
+
 ## Format
 
-From the exam outline: written exam, 60 minutes, 60 questions, 1000 points, with true-or-false, single-answer and multiple-answer questions.
+From the exam outlines: written exam, 60 minutes, 60 questions, 1000 points, with true-or-false, single-answer and multiple-answer questions. Both tracks use the same parts and points:
 
 | Part | Question type | Questions | Points each | Points |
 |---|---|---|---|---|
@@ -27,13 +41,18 @@ From the exam outline: written exam, 60 minutes, 60 questions, 1000 points, with
 | III | Multiple answer | 15 | 20 | 300 |
 | | **Total** | **60** | | **1000** |
 
-| Direction | Weighting | Questions | Points |
+| Computing Track direction | Weighting | Questions | Points |
 |---|---|---|---|
 | openEuler | 50% | 30 | 500 |
 | openGauss | 30% | 18 | 300 |
 | Kunpeng Application Developer | 20% | 12 | 200 |
 
-The outline gives only the total, not the points for each question type or the number of each type. The split above is this mock's choice: it adds up to 60 questions and 1000 points and gives each direction exactly its weighting. Change it in `bank/exam.js`.
+| Cloud Track direction | Weighting | Questions | Points |
+|---|---|---|---|
+| Cloud | 60% | 36 | 600 |
+| AI | 40% | 24 | 400 |
+
+The outlines give only the total, not the points for each question type or the number of each type. The split above is this mock's choice: it adds up to 60 questions and 1000 points and gives each direction exactly its weighting. Change it in `bank/exam.js` (Computing) or `bank/cloud/exam.js` (Cloud).
 
 - **Mock exam**: 60 minutes by default, flags, autosave, auto-submit at 0:00. A part with no questions yet is left out.
 - **Multiple answer**: scores only when you choose exactly the right options. There are no part marks.
@@ -45,18 +64,20 @@ The outline gives only the total, not the points for each question type or the n
 - **Disputes**: if you think the answer key is wrong, press **I think the answer key is wrong**. The official score doesn't change. The results page shows what the score would be, and **Copy** gives you a list of those questions to get checked.
 - **Visual notes**: every concept the questions test, drawn as diagrams (flows, state maps, tables, annotated commands and terminal output). A wrong answer opens its diagram under the explanation; a right one keeps it folded. Lessons marked **Tricky** cover concepts that are easy to get wrong.
 - **Drills**: each lesson has a "Test yourself" set of up to 10 questions on just that concept, of any question type. The results page lists the concepts to revisit, with a drill for each.
-- Scores are saved in the browser only. Nothing is sent anywhere.
+- Scores are saved in the browser only. Nothing is sent anywhere. Each track keeps its own attempts and its own no-repeat list.
 - Certification bonus points (up to +200 in the real Preliminary Stage) are not part of the mock score.
 
 ## Run it
 
-Open `index.html` in a browser. No server or build step is needed.
+Open `index.html` (Computing Track) or `cloud.html` (Cloud Track) in a browser. No server or build step is needed.
 
 ## Add questions
 
 - `bank/exam.js`: the format (parts, points, time, rules, directions and their quotas).
 - `bank/openeuler.js`, `bank/opengauss.js`, `bank/kunpeng.js`: the questions for each direction. The comment at the top of `bank/openeuler.js` shows the format. Answers are written as letters, as in most question sources: `answer: "B"`, `answer: "ACD"`; true-or-false questions use `answer: true` or `answer: false`. `lesson: "id"` links a question to its visual lesson.
 - `bank/visual-openeuler.js`, `bank/visual-opengauss.js`, `bank/visual-kunpeng.js`: the visual lessons and chapters for each direction. `js/visual.js` draws them; the comment at its top lists the diagram types. A new direction gets its own `bank/visual-<direction>.js`, loaded in `index.html`.
+- `bank/cloud/`: the Cloud Track, loaded by `cloud.html`. `exam.js` is its format; `cloud.js` and `ai.js` are the questions, in a compact form described at the top of `cloud.js`; `visual-cloud.js` and `visual-ai.js` are the lessons.
+- `js/tracks.js`: the tracks the switch shows. A new track needs its own page, its own exam settings with a `track` id and `storageKey`, and an entry here.
 
 After editing, run:
 
@@ -64,7 +85,7 @@ After editing, run:
 node tools/check-bank.js
 ```
 
-It checks every question (ids, types, answer letters, duplicate options), checks that shuffling never moves the answer, and builds 500 exams to check the direction quotas. It also draws every visual lesson, checks that each question's lesson exists, and builds drills for each lesson.
+With no argument it checks every page that loads a question bank (`index.html` and `cloud.html`); `node tools/check-bank.js cloud.html` checks one page. It checks every question (ids, types, answer letters, duplicate options), checks that shuffling never moves the answer, and builds 500 exams to check the direction quotas. It also draws every visual lesson, checks that each question's lesson exists, and builds drills for each lesson.
 
 ## Hosting
 

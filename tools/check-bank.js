@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// Checks the question bank and the marking code. Run: node tools/check-bank.js
+// Checks the question banks and the marking code. Run: node tools/check-bank.js
+// It checks every page that loads a question bank (index.html: Computing Track, cloud.html: Cloud
+// Track), each in its own process. node tools/check-bank.js cloud.html checks one page.
 // With an empty bank it only checks that the app copes; add questions and it checks them too.
 "use strict";
 const fs = require("fs");
@@ -7,8 +9,18 @@ const path = require("path");
 const vm = require("vm");
 
 const ROOT = path.join(__dirname, "..");
-// Load the same files, in the same order, as index.html.
-const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+if (!process.argv[2]) {
+  const pages = fs.readdirSync(ROOT).filter((f) => f.endsWith(".html") && /<script src="bank\//.test(fs.readFileSync(path.join(ROOT, f), "utf8")));
+  let bad = 0;
+  for (const p of pages.sort()) {
+    const r = require("child_process").spawnSync(process.execPath, [__filename, p], { stdio: "inherit" });
+    if (r.status !== 0) bad++;
+  }
+  process.exit(bad ? 1 : 0);
+}
+const PAGE = process.argv[2];
+// Load the same files, in the same order, as the page.
+const html = fs.readFileSync(path.join(ROOT, PAGE), "utf8");
 const files = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]).filter((f) => f !== "js/app.js");
 const ctx = { window: {}, console };
 ctx.globalThis = ctx;
@@ -245,6 +257,6 @@ if (lessonIds.length) {
 const by = (t) => ALL.filter((q) => q.type === t).length;
 const byDir = DIRS.map((d) => `${d} ${ALL.filter((q) => q.dir === d).length}`).join(", ");
 console.log(failures ? `\n${failures} problem(s) found.` :
-  `OK  bank: ${ALL.length} questions (${by("tf")} true/false, ${by("single")} single, ${by("multi")} multiple; ${byDir}); ` +
+  `OK  ${PAGE}: ${ALL.length} questions (${by("tf")} true/false, ${by("single")} single, ${by("multi")} multiple; ${byDir}); ` +
   `${checks} checks passed; 500 exams built; ${lessonIds.length} visual lessons drawn.`);
 process.exit(failures ? 1 : 0);
