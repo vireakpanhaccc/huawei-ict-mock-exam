@@ -433,7 +433,7 @@ window.BANK.cloud = [];
   ]);
 
   add("cl-vpn", NET, [
-    ["m", "Which components make up a Huawei Cloud site-to-site VPN? (Choose all that apply)",
+    ["m", "Which components make up a Huawei Cloud site-to-cloud (S2C) VPN? (Choose all that apply)",
       ["VPN gateway (cloud side)", "Customer gateway (the on-premises device)", "VPN connection (the IPsec tunnel)", "A NAT gateway DNAT rule"], "ABC",
       "A VPN = VPN gateway + customer gateway + VPN connections between them."],
     ["tf", "VPN connections use IKE and IPsec to encrypt data sent over the internet.", true,
@@ -447,8 +447,12 @@ window.BANK.cloud = [];
     ["tf", "VPC peering connects an on-premises data center to a VPC over the internet.", false,
       "VPC peering connects two **VPCs**. On-premises networks use VPN or Direct Connect."],
     ["s", "Remote employees need to connect their laptops to a VPC. Which VPN type fits?",
-      ["Point-to-client (P2C) VPN", "Site-to-site (S2C) VPN", "VPC peering", "Shared bandwidth"], "A",
-      "P2C VPN is for individual users; S2C joins whole networks."]
+      ["Point-to-cloud (P2C) VPN", "Site-to-cloud (S2C) VPN", "VPC peering", "Shared bandwidth"], "A",
+      "**P2C** (point-to-cloud) VPN connects individual devices such as laptops and phones; **S2C** (site-to-cloud) VPN connects a whole on-premises network or data center.",
+      { group: "cl-vpn-types" }],
+    ["tf", "On Huawei Cloud, S2C (site-to-cloud) VPN uses IPsec, while P2C (point-to-cloud) VPN uses SSL.", true,
+      "S2C joins a whole network over an **IPsec** tunnel; P2C connects single devices with an **SSL** client.",
+      { group: "cl-vpn-types" }]
   ]);
 
   // ------------------------------------------------------------ storage

@@ -36,6 +36,14 @@
   const LESSON_LIST = CHAPTERS.flatMap((c) => Object.values(LESSONS).filter((l) => l.ch === c.id));
   const lessonCount = (id) => ALL.filter((q) => q.lesson === id).length;
 
+  // Legend (bank/glossary.js, bank/cloud/glossary.js): { topic: [[short form, full name, note], ...] }.
+  const GLOSS_TOPICS = Object.entries(window.GLOSSARY || {});
+  const GLOSS = {};
+  GLOSS_TOPICS.forEach(([topic, rows]) => rows.forEach(([t, full, note]) => { GLOSS[t] = { full, note: note || "", topic }; }));
+  // A short form on its own (not inside a longer word), with an optional plural "s".
+  const GLOSS_RE = Object.keys(GLOSS).length ? new RegExp("(^|[^A-Za-z0-9_])(" + Object.keys(GLOSS)
+    .sort((a, b) => b.length - a.length).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")(s?)(?![A-Za-z0-9_])", "g") : null;
+
   const ICON = {
     flag: '<svg viewBox="0 0 30 24" aria-hidden="true"><path d="M2 3h19l7 9-7 9H2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
     done: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.5 8.2l2.3 2.3 4.7-4.9" fill="none" stroke="#fff" stroke-width="1.8"/></svg>',
@@ -96,6 +104,54 @@
     toastTimer = setTimeout(() => t.classList.remove("show"), 4500);
   }
 
+  // Short forms get a dotted underline and their full name (on hover, or a toast on tap) in explanations,
+  // visual notes and answered questions. Not in a question still open: "Object Storage Service" would
+  // give away "OBS".
+  const GLOSS_WHERE = ".visual-body, .why, .lesson-head h1, .st-ok .qtext, .st-bad .qtext, .st-ok .opt-text, .st-bad .opt-text";
+  const GLOSS_SKIP = "code, pre, a, abbr, button, .snippet";
+  function glossify(root) {
+    root.querySelectorAll(GLOSS_WHERE).forEach((box) => {
+      const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+      const found = [];
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        GLOSS_RE.lastIndex = 0;
+        if (GLOSS_RE.test(n.data) && !n.parentElement.closest(GLOSS_SKIP)) found.push(n);
+      }
+      found.forEach((n) => {
+        const text = n.data, frag = document.createDocumentFragment();
+        let last = 0, m;
+        GLOSS_RE.lastIndex = 0;
+        while ((m = GLOSS_RE.exec(text))) {
+          const at = m.index + m[1].length, end = at + m[2].length + m[3].length;
+          frag.append(text.slice(last, at));
+          const ab = document.createElement("abbr");
+          ab.className = "gl";
+          ab.dataset.gl = m[2];
+          ab.title = GLOSS[m[2]].full;
+          ab.textContent = text.slice(at, end);
+          frag.append(ab);
+          last = end;
+        }
+        frag.append(text.slice(last));
+        n.replaceWith(frag);
+      });
+    });
+  }
+  if (GLOSS_RE) {
+    let queued = false;
+    new MutationObserver(() => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; glossify(app); });
+    }).observe(app, { childList: true, subtree: true });
+    app.addEventListener("click", (e) => {
+      const ab = e.target.closest && e.target.closest("abbr.gl");
+      if (!ab) return;
+      const g = GLOSS[ab.dataset.gl];
+      toast(`${ab.dataset.gl}: ${g.full}${g.note ? " – " + g.note : ""}`);
+    });
+  }
+
   function confirmBox(title, html, okText, danger) {
     return new Promise((resolve) => {
       const back = document.createElement("div");
@@ -142,6 +198,7 @@
       const dir = DIR_NAME[parts[2]] ? parts[2] : "";
       return renderPractice(part, dir);
     }
+    if (name === "legend" && GLOSS_RE) { view = "legend"; return renderLegend(); }
     view = "home";
     renderHome();
   }
@@ -161,7 +218,7 @@
   function topbar(right) {
     return `<header class="topbar"><div class="wrap">
       <a class="brand" href="#/">${esc(SITE_NAME)} <span>${esc(E.tagline || "Exam simulator")}</span></a>
-      <nav>${right || ""}${LESSON_LIST.length && view !== "learn" ? '<a href="#/learn">Visual notes</a>' : ""}</nav></div></header>${trackbar()}`;
+      <nav>${right || ""}${LESSON_LIST.length && view !== "learn" ? '<a href="#/learn">Visual notes</a>' : ""}${GLOSS_RE && view !== "legend" ? '<a href="#/legend">Legend</a>' : ""}</nav></div></header>${trackbar()}`;
   }
 
   // Switch between the competition tracks (js/tracks.js). Each track is its own page with its own
@@ -603,6 +660,42 @@
     if (store.practice && store.practice.att) add(store.practice.att, store.practice.checked);
     return miss;
   }
+
+  // ------------------------------------------------------------ legend page
+  function renderLegend() {
+    document.title = `Legend – ${SITE_NAME}`;
+    const byShort = (a, b) => a[0].localeCompare(b[0], "en", { sensitivity: "base" });
+    const eg = ["EIP", "LVM"].find((t) => GLOSS[t]) || Object.keys(GLOSS)[0];
+    const gives = ["OBS", "LVM"].find((t) => GLOSS[t]);
+    const topics = GLOSS_TOPICS.map(([topic, rows]) => `<section class="panel gl-topic"><h2>${esc(topic)}</h2>
+      <dl class="gl-list">${rows.slice().sort(byShort).map(([t, full, note]) => `<div class="gl-row" data-short="${esc(t.toLowerCase())}" data-text="${esc((full + " " + (note || "")).toLowerCase())}">
+        <dt>${esc(t)}</dt><dd><b>${esc(full)}</b>${note ? `<span>${esc(note)}</span>` : ""}</dd></div>`).join("")}</dl></section>`).join("");
+    app.innerHTML = `${topbar('<a href="#/">Home</a>' + (READY.length ? `<a href="#/practice/${READY[0]}">Practice</a>` : ""))}
+      <main class="wrap gl-page">
+        <h1>Legend: short forms</h1>
+        <p class="lead">What every short form in this track's questions and visual notes stands for, grouped by topic (${Object.keys(GLOSS).length} in all). In explanations, visual notes and answered questions, short forms have a <span class="gl-demo">dotted underline</span>: point at one, or tap it, to see its full name. A question you haven't answered yet doesn't show them, because the full name can give the answer away${gives ? ` (${esc(gives)} stands for ${esc(GLOSS[gives].full)})` : ""}.</p>
+        <input type="search" id="gl-find" class="gl-find" placeholder="Find a short form, e.g. ${esc(eg)}" aria-label="Find a short form" autocomplete="off">
+        <p class="muted" id="gl-none" hidden>No short form matches that.</p>
+        <div class="gl-topics">${topics}</div>
+      </main>`;
+  }
+  // Short forms that start with what you type; from 3 letters on, full names and notes that contain it too.
+  app.addEventListener("input", (e) => {
+    if (e.target.id !== "gl-find") return;
+    const want = e.target.value.trim().toLowerCase();
+    let shown = 0;
+    app.querySelectorAll(".gl-topic").forEach((sec) => {
+      let n = 0;
+      sec.querySelectorAll(".gl-row").forEach((row) => {
+        const hit = !want || row.dataset.short.startsWith(want) || (want.length >= 3 && row.dataset.text.includes(want));
+        row.hidden = !hit;
+        if (hit) n++;
+      });
+      sec.hidden = !n;
+      shown += n;
+    });
+    document.getElementById("gl-none").hidden = shown > 0;
+  });
 
   function renderLearn(id) {
     const miss = missedByLesson();

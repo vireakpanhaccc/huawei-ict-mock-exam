@@ -480,3 +480,22 @@ table.parts { border-collapse: collapse; width: 100%; max-width: 560px; }
   .v-seg-x { font-size: 1rem; }
   .lesson-head h1 { font-size: 1.45rem; }
 }
+
+/* Legend: short forms. A dotted underline marks one; the Legend page lists them all. */
+abbr.gl, .gl-demo { text-decoration: underline dotted #7b8a96; text-decoration-thickness: 1.5px; text-underline-offset: 3px; cursor: help; }
+abbr.gl:hover { background: #eaf3fb; border-radius: 3px; }
+.gl-page { padding-top: 22px; padding-bottom: 50px; }
+.gl-page h1 { margin: 0 0 6px; font-size: 1.9rem; }
+.gl-page .lead { max-width: 860px; margin: 0 0 14px; }
+.gl-find { width: 100%; max-width: 420px; padding: 9px 12px; font: inherit; border: 1px solid var(--line); border-radius: 6px; margin: 0 0 18px; }
+.gl-topics { columns: 2 420px; column-gap: 22px; }
+.gl-topic { break-inside: avoid; margin: 0 0 22px; padding: 18px 20px; }
+.gl-topic h2 { font-size: 1.15rem; margin: 0 0 6px; }
+.gl-list { margin: 0; }
+.gl-row { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid #e3e7ea; }
+.gl-row:first-child { border-top: 0; }
+.gl-row dt { font-weight: 700; color: var(--brand-dark); overflow-wrap: anywhere; }
+.gl-row dd { margin: 0; min-width: 0; }
+.gl-row dd span { display: block; color: var(--muted); font-size: .92rem; margin-top: 2px; }
+.gl-row[hidden], .gl-topic[hidden] { display: none; }
+@media (max-width: 520px) { .gl-row { grid-template-columns: 74px 1fr; gap: 10px; } .gl-topic { padding: 14px; } }

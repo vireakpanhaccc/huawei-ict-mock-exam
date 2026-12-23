@@ -21,11 +21,11 @@ Every row of the outline's exam scope table that has a tick in the Preliminary (
 
 ## Cloud Track
 
-**Status:** 383 questions and 49 visual lessons, all at Preliminary (HCIA) level:
+**Status:** 384 questions and 49 visual lessons, all at Preliminary (HCIA) level:
 
 | Direction | Questions | Visual lessons | Outline rows covered (the ones ticked for the Preliminary Stage) |
 |---|---|---|---|
-| Cloud | 247 | 32 | cloud computing basics; Huawei Cloud (regions, AZs, billing modes, IAM); compute (ECS, BMS, IMS, AS); networking (VPC, security groups, network ACLs, EIP, NAT Gateway, ELB, VPN); storage (EVS, OBS, SFS); databases (RDS, GeminiDB); cloud native architecture and infrastructure (containers, Kubernetes, Istio, CCE, CCI, SWR, ASM) |
+| Cloud | 248 | 32 | cloud computing basics; Huawei Cloud (regions, AZs, billing modes, IAM); compute (ECS, BMS, IMS, AS); networking (VPC, security groups, network ACLs, EIP, NAT Gateway, ELB, VPN); storage (EVS, OBS, SFS); databases (RDS, GeminiDB); cloud native architecture and infrastructure (containers, Kubernetes, Istio, CCE, CCI, SWR, ASM) |
 | AI | 136 | 17 | basic AI concepts; technology fields (computer vision, NLP, speech); cutting-edge AI (intelligent driving, reinforcement learning, AI agents); basics of large models (training, layering, RAG); Huawei full-stack AI and ModelArts (development environment, data management, training, inference, AI Gallery) |
 
 The questions are written from the outline's scope table and Huawei Cloud's own documentation. No course slides or mock exam were available for this track, so no question carries a mock-exam badge. Rows that are not ticked for the Preliminary Stage are left out: cloud migration, cloud service architecture design, AI algorithms (machine learning, deep learning), AI application development and large-model application development. Details that differ between Huawei Cloud versions or regions are avoided.
@@ -63,6 +63,7 @@ The outlines give only the total, not the points for each question type or the n
 - **Results**: score by question type and by direction.
 - **Disputes**: if you think the answer key is wrong, press **I think the answer key is wrong**. The official score doesn't change. The results page shows what the score would be, and **Copy** gives you a list of those questions to get checked.
 - **Visual notes**: every concept the questions test, drawn as diagrams (flows, state maps, tables, annotated commands and terminal output). A wrong answer opens its diagram under the explanation; a right one keeps it folded. Lessons marked **Tricky** cover concepts that are easy to get wrong.
+- **Legend**: the **Legend** link in the top bar lists every short form the track uses (226 for Computing, 133 for Cloud), by topic, with its full name and what it is, and has a search box. In explanations, visual notes and answered questions, short forms have a dotted underline: point at one or tap it to see its full name. A question you haven't answered yet doesn't show them, because the full name can give the answer away.
 - **Drills**: each lesson has a "Test yourself" set of up to 10 questions on just that concept, of any question type. The results page lists the concepts to revisit, with a drill for each.
 - Scores are saved in the browser only. Nothing is sent anywhere. Each track keeps its own attempts and its own no-repeat list.
 - Certification bonus points (up to +200 in the real Preliminary Stage) are not part of the mock score.
@@ -77,6 +78,7 @@ Open `index.html` (Computing Track) or `cloud.html` (Cloud Track) in a browser. 
 - `bank/openeuler.js`, `bank/opengauss.js`, `bank/kunpeng.js`: the questions for each direction. The comment at the top of `bank/openeuler.js` shows the format. Answers are written as letters, as in most question sources: `answer: "B"`, `answer: "ACD"`; true-or-false questions use `answer: true` or `answer: false`. `lesson: "id"` links a question to its visual lesson.
 - `bank/visual-openeuler.js`, `bank/visual-opengauss.js`, `bank/visual-kunpeng.js`: the visual lessons and chapters for each direction. `js/visual.js` draws them; the comment at its top lists the diagram types. A new direction gets its own `bank/visual-<direction>.js`, loaded in `index.html`.
 - `bank/cloud/`: the Cloud Track, loaded by `cloud.html`. `exam.js` is its format; `cloud.js` and `ai.js` are the questions, in a compact form described at the top of `cloud.js`; `visual-cloud.js` and `visual-ai.js` are the lessons.
+- `bank/glossary.js` (Computing) and `bank/cloud/glossary.js` (Cloud): the legend of short forms, by topic: `[short form, full name, what it is]`.
 - `js/tracks.js`: the tracks the switch shows. A new track needs its own page, its own exam settings with a `track` id and `storageKey`, and an entry here.
 
 After editing, run:

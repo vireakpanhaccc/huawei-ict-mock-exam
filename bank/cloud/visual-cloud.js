@@ -208,7 +208,7 @@ window.LESSONS = window.LESSONS || {};
       ["Direct Connect", "on-premises ↔ VPC over a dedicated line", "stable, low latency, high bandwidth; costs more, takes longer"],
       ["VPC peering", "VPC ↔ VPC in the same region", "private IPs between two VPCs"],
       ["Cloud Connect", "VPCs across regions", "a global private network"]] },
-    { t: "tip", text: "**Site-to-site (S2C)** VPN joins two networks. **Point-to-client (P2C)** VPN lets individual users' laptops connect." }
+    { t: "tip", text: "Huawei Cloud has two VPN types. **Site-to-cloud (S2C)** joins an on-premises network or data center to a VPC over **IPsec**. **Point-to-cloud (P2C)** lets single devices such as laptops and phones connect over **SSL**." }
   ], key: ["VPN = VPN gateway + customer gateway + VPN connection (IPsec).", "Need guaranteed latency? Direct Connect, not VPN."] },
 
   // ---------------------------------------------------------------- 5 · storage

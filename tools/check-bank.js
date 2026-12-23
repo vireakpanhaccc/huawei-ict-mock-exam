@@ -254,9 +254,26 @@ if (lessonIds.length) {
   }
 }
 
+// ---------------------------------------------------------------- legend (short forms)
+// bank/glossary.js: { topic: [[short form, full name, note?], ...] }; each short form once per page.
+const GLOSSARY = ctx.window.GLOSSARY || {};
+const glossTopic = new Map();
+for (const [topic, rows] of Object.entries(GLOSSARY)) {
+  expect(Array.isArray(rows) && rows.length > 0, `legend topic ${topic}: no rows`);
+  for (const r of Array.isArray(rows) ? rows : []) {
+    expect(Array.isArray(r) && r.length >= 2 && r.length <= 3, `legend ${topic}: bad row ${JSON.stringify(r)}`);
+    const [t, full, extra] = r;
+    expect(typeof t === "string" && /^[A-Za-z0-9]+$/.test(t), `legend: bad short form ${JSON.stringify(t)}`);
+    expect(typeof full === "string" && full.trim().length > 0, `legend ${t}: no full name`);
+    expect(extra === undefined || typeof extra === "string", `legend ${t}: the note isn't text`);
+    expect(!glossTopic.has(t), `legend: ${t} is listed twice (${glossTopic.get(t)} and ${topic})`);
+    glossTopic.set(t, topic);
+  }
+}
+
 const by = (t) => ALL.filter((q) => q.type === t).length;
 const byDir = DIRS.map((d) => `${d} ${ALL.filter((q) => q.dir === d).length}`).join(", ");
 console.log(failures ? `\n${failures} problem(s) found.` :
   `OK  ${PAGE}: ${ALL.length} questions (${by("tf")} true/false, ${by("single")} single, ${by("multi")} multiple; ${byDir}); ` +
-  `${checks} checks passed; 500 exams built; ${lessonIds.length} visual lessons drawn.`);
+  `${checks} checks passed; 500 exams built; ${lessonIds.length} visual lessons drawn; ${glossTopic.size} short forms in the legend.`);
 process.exit(failures ? 1 : 0);
