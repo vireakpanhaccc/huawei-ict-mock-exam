@@ -697,11 +697,166 @@
     document.getElementById("gl-none").hidden = shown > 0;
   });
 
+  // ------------------------------------------------------------ visual notes search
+  // Switched on per track by `lessonSearch: true` in its exam.js. A lesson matches when its title or
+  // diagrams contain every word typed (at the start of a word), or when it uses a short form whose full
+  // name contains what was typed: "elastic ip" finds lessons that only say EIP.
+  const LESSON_SEARCH = !!E.lessonSearch && LESSON_LIST.length > 0;
+  let learnQuery = "";
+  let lessonIndex = null;
+  const escRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const atWordStart = (w, flags) => new RegExp("(^|[^A-Za-z0-9])" + escRe(w), flags || "i");
+  const queryWords = (q) => q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  function textOf(v, out) {
+    if (typeof v === "string") { const t = v.replace(/\*\*|`/g, "").trim(); if (t) out.push(t); }
+    else if (Array.isArray(v)) v.forEach((x) => textOf(x, out));
+    else if (v && typeof v === "object") Object.keys(v).forEach((k) => { if (k !== "t") textOf(v[k], out); });
+    return out;
+  }
+  function buildLessonIndex() {
+    lessonIndex = LESSON_LIST.map((l) => {
+      const raw = textOf([l.blocks || [], l.key || []], []).join(" · ");
+      const shorts = [];
+      if (GLOSS_RE) {
+        GLOSS_RE.lastIndex = 0;
+        for (let m = GLOSS_RE.exec(l.title + " · " + raw); m; m = GLOSS_RE.exec(l.title + " · " + raw)) if (!shorts.includes(m[2])) shorts.push(m[2]);
+      }
+      return { l, ch: CHAPTERS.find((c) => c.id === l.ch), raw, title: l.title.toLowerCase(), low: raw.toLowerCase(), shorts };
+    });
+  }
+  // Matching lessons, best first; null when fewer than 2 characters are typed.
+  function searchLessons(query) {
+    const q = query.trim().toLowerCase();
+    if (q.length < 2) return null;
+    if (!lessonIndex) buildLessonIndex();
+    const words = queryWords(q);
+    const phrase = atWordStart(q);
+    // Typed a short form itself ("nat")? Lessons that use it rank first, above "native".
+    const exact = Object.keys(GLOSS).find((t) => t.toLowerCase() === q);
+    const res = [];
+    for (const e of lessonIndex) {
+      const hay = e.title + " · " + e.low;
+      const byWords = words.every((w) => atWordStart(w).test(hay));
+      const viaShort = e.shorts.filter((t) => phrase.test(GLOSS[t].full));
+      if (!byWords && !viaShort.length) continue;
+      const inTitle = (t) => new RegExp("(^|[^A-Za-z0-9])" + escRe(t) + "(?![A-Za-z0-9])").test(e.l.title);
+      let score = (phrase.test(e.title) ? 50 : 0) + (words.length > 1 && phrase.test(hay) ? 30 : 0);
+      if (viaShort.length) score += 5 + (viaShort.some(inTitle) ? 40 : 0);
+      if (exact && e.shorts.includes(exact)) score += 30 + (inTitle(exact) ? 20 : 0);
+      words.forEach((w) => {
+        if (atWordStart(w).test(e.title)) score += 10;
+        score += Math.min(10, (hay.match(atWordStart(w, "gi")) || []).length);
+      });
+      res.push({ e, score, terms: [...(byWords ? words : []), ...viaShort], byWords, viaShort });
+    }
+    return res.sort((a, b) => b.score - a.score);
+  }
+  // About two lines of the lesson around the first match.
+  function snippet(r) {
+    const raw = r.e.raw;
+    let m = null;
+    if (r.byWords) m = new RegExp("(^|[^A-Za-z0-9])(" + escRe(r.terms[0]) + ")", "i").exec(raw);
+    if (!m && r.viaShort.length) m = new RegExp("(^|[^A-Za-z0-9])(" + escRe(r.viaShort[0]) + ")(?![A-Za-z0-9])").exec(raw);
+    if (!m) return raw.length > 160 ? raw.slice(0, 160).replace(/\s+\S*$/, "") + "…" : raw;
+    const at = m.index + m[1].length, len = m[2].length;
+    let from = Math.max(0, at - 60), to = Math.min(raw.length, at + len + 110);
+    if (from > 0) { const sp = raw.indexOf(" ", from); if (sp > -1 && sp < at) from = sp + 1; }
+    if (to < raw.length) { const sp = raw.lastIndexOf(" ", to); if (sp > at + len) to = sp; }
+    return (from > 0 ? "…" : "") + raw.slice(from, to) + (to < raw.length ? "…" : "");
+  }
+  // Escaped text with <mark> around each word that starts with one of the terms.
+  function markHits(text, terms) {
+    const html = esc(text);
+    if (!terms.length) return html;
+    const re = new RegExp("(^|[^A-Za-z0-9&#])((?:" + terms.map((t) => escRe(esc(t))).join("|") + ")[A-Za-z0-9-]*)", "gi");
+    return html.replace(re, (all, pre, hit) => `${pre}<mark>${hit}</mark>`);
+  }
+  function lessonResultsHtml(query) {
+    const res = searchLessons(query);
+    if (!res) return "";
+    const q = query.trim();
+    if (!res.length) return `<p class="ln-count">No lesson matches “${esc(q)}”. Try another word, or browse the chapters below.</p>`;
+    return `<p class="ln-count">${res.length} lesson${res.length === 1 ? " matches" : "s match"} “${esc(q)}”. Press Enter to open the first.</p>
+      <ol class="ln-results">${res.map((r) => `<li><a href="#/learn/${esc(r.e.l.id)}"><span class="ln-where">${esc(dirName(r.e.ch.dir))} · ${esc(r.e.ch.title)}</span>
+        <span class="ln-title">${markHits(r.e.l.title, r.terms)}</span>${r.e.l.tricky ? '<span class="badge-tricky">Tricky</span>' : ""}</a>
+        <p class="ln-snip">${markHits(snippet(r), r.terms)}</p></li>`).join("")}</ol>`;
+  }
+  // The sidebar list shows only matching lessons while a search is on.
+  function filterToc() {
+    const toc = app.querySelector(".learn-toc");
+    if (!toc) return;
+    const res = searchLessons(learnQuery);
+    const keep = res && new Set(res.map((r) => r.e.l.id));
+    toc.querySelectorAll("li[data-lesson]").forEach((li) => { li.hidden = !!keep && !keep.has(li.dataset.lesson); });
+    toc.querySelectorAll("h3[data-ch]").forEach((h) => {
+      const ol = h.nextElementSibling;
+      const any = !!ol && Array.from(ol.children).some((li) => !li.hidden);
+      h.hidden = !any;
+      if (ol) ol.hidden = !any;
+    });
+    const none = toc.querySelector(".ln-none");
+    if (none) none.hidden = !(keep && keep.size === 0);
+  }
+  // Marks what was searched for inside the open lesson.
+  function highlightLesson() {
+    const main = app.querySelector(".learn-main");
+    if (!main) return;
+    main.querySelectorAll("mark.ln-hit").forEach((mk) => { const p = mk.parentNode; mk.replaceWith(...mk.childNodes); p.normalize(); });
+    const res = searchLessons(learnQuery);
+    const r = res && res.find((x) => x.e.l.id === location.hash.split("/")[2]);
+    const note = main.querySelector(".ln-active");
+    if (note) { note.hidden = !res; note.querySelector(".ln-q").textContent = learnQuery.trim(); }
+    if (!r) return;
+    const re = new RegExp("(^|[^A-Za-z0-9])((?:" + r.terms.map(escRe).join("|") + ")[A-Za-z0-9-]*)", "gi");
+    main.querySelectorAll(".visual-body, .lesson-head h1").forEach((root) => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const found = [];
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) { re.lastIndex = 0; if (re.test(n.data)) found.push(n); }
+      found.forEach((n) => {
+        const text = n.data, frag = document.createDocumentFragment();
+        let last = 0, m;
+        re.lastIndex = 0;
+        while ((m = re.exec(text))) {
+          const at = m.index + m[1].length, end = at + m[2].length;
+          frag.append(text.slice(last, at));
+          const mk = document.createElement("mark");
+          mk.className = "ln-hit";
+          mk.textContent = text.slice(at, end);
+          frag.append(mk);
+          last = end;
+        }
+        frag.append(text.slice(last));
+        n.replaceWith(frag);
+      });
+    });
+  }
+  if (LESSON_SEARCH) {
+    app.addEventListener("input", (e) => {
+      const t = e.target;
+      if (t.id !== "ln-find" && t.id !== "ln-toc-find") return;
+      learnQuery = t.value;
+      if (t.id === "ln-find") {
+        const box = document.getElementById("ln-results");
+        box.innerHTML = lessonResultsHtml(learnQuery);
+        const grid = app.querySelector(".chapter-grid");
+        if (grid) grid.hidden = !!box.querySelector(".ln-results");
+      } else highlightLesson();
+      filterToc();
+    });
+    app.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || (e.target.id !== "ln-find" && e.target.id !== "ln-toc-find")) return;
+      const res = searchLessons(learnQuery);
+      if (res && res.length) { e.preventDefault(); go("learn/" + res[0].e.l.id); }
+    });
+  }
+
   function renderLearn(id) {
     const miss = missedByLesson();
     const badges = (l) => `${l.tricky ? '<span class="badge-tricky">Tricky</span>' : ""}${miss[l.id] ? `<span class="badge-miss" title="Answered wrong ${miss[l.id]} time(s)">${miss[l.id]}×</span>` : ""}`;
-    const toc = CHAPTERS.map((c) => `<h3>${esc(c.title)}</h3><ol>${LESSON_LIST.filter((l) => l.ch === c.id).map((l) =>
-      `<li><a href="#/learn/${esc(l.id)}"${l.id === id ? ' class="on" aria-current="page"' : ""}><span>${esc(l.title)}</span>${badges(l)}</a></li>`).join("")}</ol>`).join("");
+    const toc = (LESSON_SEARCH && id ? `<input type="search" id="ln-toc-find" class="ln-find" placeholder="Search the notes" aria-label="Search the visual notes" autocomplete="off" value="${esc(learnQuery)}">
+      <p class="ln-none muted" hidden>No lesson matches.</p>` : "") +
+      CHAPTERS.map((c) => `<h3 data-ch="${esc(c.id)}">${esc(c.title)}</h3><ol>${LESSON_LIST.filter((l) => l.ch === c.id).map((l) =>
+      `<li data-lesson="${esc(l.id)}"><a href="#/learn/${esc(l.id)}"${l.id === id ? ' class="on" aria-current="page"' : ""}><span>${esc(l.title)}</span>${badges(l)}</a></li>`).join("")}</ol>`).join("");
     const legend = `<p class="legend"><span><span class="badge-tricky">Tricky</span> a concept that is easy to get wrong</span>
       <span><span class="badge-miss">2×</span> how often you answered its questions wrong</span></p>`;
     let main;
@@ -713,6 +868,7 @@
       const n = lessonCount(id);
       document.title = `${l.title} – Visual notes – ${SITE_NAME}`;
       main = `<p class="crumb"><a href="#/learn">Visual notes</a> › ${esc(dirName(ch.dir))} · ${esc(ch.title)}</p>
+        ${LESSON_SEARCH ? `<p class="ln-active" hidden>Search: “<span class="ln-q"></span>” · <a href="#/learn">Back to the results</a> · <button class="link" data-act="ln-clear">Clear the search</button></p>` : ""}
         <div class="lesson-head"><h1>${esc(l.title)}</h1>${badges(l)}</div>
         ${lessonHtml(l)}
         <div class="lesson-actions">${n ? `<a class="btn btn-primary" href="#/drill/${esc(id)}">Test yourself: ${n} question${n === 1 ? "" : "s"}</a>` : '<span class="muted">No questions on this lesson yet.</span>'}</div>
@@ -721,14 +877,17 @@
       document.title = "Visual notes – " + SITE_NAME;
       main = `<h1 class="quiz-title">Visual notes</h1>
         <p class="lead learn-intro">The concepts behind the questions, as diagrams. Read a lesson, then test yourself on just that concept.</p>
+        ${LESSON_SEARCH ? `<div class="ln-search"><input type="search" id="ln-find" class="ln-find" placeholder="Search the visual notes, e.g. security group or RAG" aria-label="Search the visual notes" autocomplete="off" value="${esc(learnQuery)}">
+          <div id="ln-results" aria-live="polite">${lessonResultsHtml(learnQuery)}</div></div>` : ""}
         ${legend}
-        <div class="chapter-grid">${CHAPTERS.map((c) => `<section class="chapter-card"><p class="tile-part">${esc(dirName(c.dir))}</p><h2>${esc(c.title)}</h2>
+        <div class="chapter-grid"${LESSON_SEARCH && (searchLessons(learnQuery) || []).length ? " hidden" : ""}>${CHAPTERS.map((c) => `<section class="chapter-card"><p class="tile-part">${esc(dirName(c.dir))}</p><h2>${esc(c.title)}</h2>
           <ol>${LESSON_LIST.filter((l) => l.ch === c.id).map((l) => `<li><a href="#/learn/${esc(l.id)}">${esc(l.title)}</a>${badges(l)}</li>`).join("")}</ol></section>`).join("")}</div>`;
     }
     app.innerHTML = `${topbar('<a href="#/">Home</a>' + (READY.length ? `<a href="#/practice/${READY[0]}">Practice</a>` : ""))}
-    <main class="wrap learn"><div class="learn-layout${id ? " has-lesson" : ""}">
+    <main class="wrap learn"><div class="learn-layout${id ? " has-lesson" : ""}${LESSON_SEARCH ? " has-search" : ""}">
       <aside class="learn-toc" aria-label="All lessons">${toc}</aside>
       <section class="learn-main">${main}</section></div></main>`;
+    if (LESSON_SEARCH) { filterToc(); if (id) highlightLesson(); }
   }
 
   // A practice set on one lesson: up to PRACTICE_N questions of any type.
@@ -935,6 +1094,9 @@
       case "fullscreen":
         if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
         return;
+      case "ln-clear":
+        learnQuery = "";
+        return route();
       case "check-all":
         store.practice.att.order.forEach((x) => { store.practice.checked[x.key] = true; });
         save(true);

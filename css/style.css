@@ -499,3 +499,21 @@ abbr.gl:hover { background: #eaf3fb; border-radius: 3px; }
 .gl-row dd span { display: block; color: var(--muted); font-size: .92rem; margin-top: 2px; }
 .gl-row[hidden], .gl-topic[hidden] { display: none; }
 @media (max-width: 520px) { .gl-row { grid-template-columns: 74px 1fr; gap: 10px; } .gl-topic { padding: 14px; } }
+
+/* Visual notes search (lessonSearch in exam.js) */
+.ln-search { margin: 0 0 18px; }
+.ln-find { width: 100%; max-width: 520px; padding: 10px 12px; font: inherit; border: 1px solid var(--line); border-radius: 6px; }
+.learn-toc .ln-find { position: sticky; top: -10px; z-index: 1; max-width: none; padding: 7px 9px; margin: 0 0 4px; font-size: .9rem; background: #fff; }
+.learn-toc .ln-none { margin: 6px; font-size: .85rem; }
+.ln-count { margin: 12px 0 8px; color: var(--muted); }
+.ln-results { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ln-results li { border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; background: #fff; }
+.ln-results a { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; text-decoration: none; }
+.ln-where { flex-basis: 100%; font-size: .74rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.ln-title { font-weight: 700; font-size: 1.05rem; color: var(--brand); }
+.ln-results a:hover .ln-title { text-decoration: underline; }
+.ln-snip { margin: 4px 0 0; color: #45535d; font-size: .92rem; overflow-wrap: anywhere; }
+.ln-results mark, mark.ln-hit { background: #ffe873; color: #1f2a33; padding: 0 1px; border-radius: 2px; }
+.ln-active { font-size: .9rem; color: var(--muted); margin: -4px 0 12px; }
+.chapter-grid[hidden], .learn-toc [hidden], .ln-active[hidden] { display: none; }
+@media (max-width: 860px) { .learn-layout.has-search .learn-toc { display: none; } }

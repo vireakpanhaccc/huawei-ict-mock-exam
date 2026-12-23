@@ -7,6 +7,7 @@
 // table ticked for the Preliminary Stage are covered (see the README).
 window.EXAM = {
   track: "cloud",  // js/tracks.js: the track switch under the top bar
+  lessonSearch: true,  // a search box on the Visual notes page (Cloud first; add it to bank/exam.js for Computing)
 
   // Browser storage for attempts, separate from the Computing Track's.
   storageKey: "huawei-ict-cloud-mock-v1",
