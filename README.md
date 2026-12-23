@@ -4,13 +4,13 @@ A timed practice exam in the format of the **Preliminary Stage** written exam of
 
 **Take it here: https://vireakpanhaccc.github.io/huawei-ict-mock-exam/**
 
-**Status:** 911 questions and 109 visual lessons, all at Preliminary (HCIA) level:
+**Status:** 1069 questions and 109 visual lessons, all at Preliminary (HCIA) level:
 
 | Direction | Questions | Of which from a mock exam | Visual lessons | Sources |
 |---|---|---|---|---|
-| openEuler | 469 | 62 (HCIA-openEuler mock) | 68 | course PDFs v1–v3 (chapters 1–7) + chapter 8 for outline items the slides don't cover |
-| openGauss | 310 | 42 (HCIA-openGauss V2.0 mock) | 29 | the outline's HCIA items + the mock exam |
-| Kunpeng Application Developer | 132 | — | 12 | the course summary (Kunpeng.txt) + the outline's HCIA items |
+| openEuler | 556 | 62 (HCIA-openEuler mock) | 68 | course PDFs v1–v3 (chapters 1–7) + chapter 8 for outline items the slides don't cover |
+| openGauss | 350 | 42 (HCIA-openGauss V2.0 mock) | 29 | the outline's HCIA items + the mock exam |
+| Kunpeng Application Developer | 163 | — | 12 | the course summary (Kunpeng.txt) + the outline's HCIA items |
 
 Questions taken from a mock exam carry an "HCIA-… mock exam" badge in practice and on the results page. Where a mock's answer key was wrong (openEuler Q12, Q18, Q35, Q38, Q43, Q52; openGauss Q22, Q33), the question uses the right answer and its explanation says what was changed. Facts were checked on real systems where possible: openEuler 24.03 LTS SP1 and openGauss 7.0 in containers, GCC 12 on aarch64.
 
@@ -39,6 +39,8 @@ The outline gives only the total, not the points for each question type or the n
 - **Multiple answer**: scores only when you choose exactly the right options. There are no part marks.
 - **Practice**: one question type at a time, 10 questions per set, optionally one direction, no timer. Check each answer and read why.
 - Every attempt draws new questions and shuffles the options. Options such as "All of the above" stay in place.
+- **No repeats**: a new exam, practice set or drill takes questions you haven't had yet in this browser. Only when a pool (one question type of one direction, or one lesson) has none left does it start over. Questions on the same fact never share a set, so near the end of a pool a set may repeat one. The home page shows how many you've had, and **Start over now** resets it.
+- **Answer patterns**: multiple-answer questions have 2, 3, 4 or all of the options right (and some have 5 options), about half the true-or-false answers are false, and some questions ask which option is *not* true, so guessing by pattern doesn't pay.
 - **Results**: score by question type and by direction.
 - **Disputes**: if you think the answer key is wrong, press **I think the answer key is wrong**. The official score doesn't change. The results page shows what the score would be, and **Copy** gives you a list of those questions to get checked.
 - **Visual notes**: every concept the questions test, drawn as diagrams (flows, state maps, tables, annotated commands and terminal output). A wrong answer opens its diagram under the explanation; a right one keeps it folded. Lessons marked **Tricky** cover concepts that are easy to get wrong.

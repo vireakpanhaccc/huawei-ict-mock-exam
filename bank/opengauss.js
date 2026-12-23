@@ -703,3 +703,170 @@ window.BANK.openGauss = [
       "gs_checkos checks OS settings before installation; it doesn't connect to a database."]
   ]);
 })();
+
+// Balance pass (2026-12-23): more "false" true/false questions, more "which is NOT / false" questions, and
+// multiple-answer questions with 2 of 4, 4 of 4 or 2 to 4 of 5 right options. Ids: og-bal-<lesson>-<type><n>.
+(function () {
+  var bank = window.BANK.openGauss, count = {}, area = {};
+  bank.forEach(function (q) { if (q.lesson && !area[q.lesson]) area[q.lesson] = q.area; });
+  function add(lesson, items) {
+    if (!area[lesson]) throw new Error("openGauss: no area for lesson " + lesson);
+    items.forEach(function (it) {
+      var t = it[0], key = "og-bal-" + lesson.replace(/^og-/, "") + "-" + t;
+      count[key] = (count[key] || 0) + 1;
+      var q = { id: key + count[key], type: t === "s" ? "single" : t === "m" ? "multi" : "tf", area: area[lesson], lesson: lesson, q: it[1] };
+      if (t === "tf") { q.answer = it[2]; q.why = it[3]; }
+      else { q.options = it[2]; q.answer = it[3]; q.why = it[4]; }
+      bank.push(q);
+    });
+  }
+
+  add("og-architecture", [
+    ["m", "Which statements about openGauss are true?",
+      ["It is multi-threaded: one server process with many threads", "It starts a separate OS process for every client connection", "A standby keeps a copy of the data by replaying the primary's WAL", "It is a NoSQL key-value store"], "AC",
+      "PostgreSQL is the one with a process per connection. openGauss is a relational (SQL) database."]
+  ]);
+  add("og-install", [
+    ["m", "Which are used in an openGauss enterprise installation?",
+      ["gs_preinstall", "gs_install", "An XML file describing the cluster", "gs_dump", "gs_restore"], "ABC",
+      "gs_preinstall (as root) prepares the environment, gs_install (as omm) installs using the XML file. gs_dump and gs_restore are for logical backup."],
+    ["tf", "gs_install is run as root, and gs_preinstall as the database user omm.", false,
+      "The other way round: gs_preinstall runs as root (it creates omm and sets OS parameters), gs_install runs as omm."]
+  ]);
+  add("og-db-ts", [
+    ["tf", "A tablespace that still contains objects can be dropped with DROP TABLESPACE.", false,
+      "The tablespace must be empty first (checked): move or drop its tables and indexes."],
+    ["tf", "In openGauss you can create a database from template1 with `CREATE DATABASE d TEMPLATE template1;`.", false,
+      "openGauss only accepts template0 (checked: the error says it \"just support template0\")."],
+    ["m", "Which statements about tablespaces are true?",
+      ["pg_default and pg_global exist by default", "A tablespace that still holds objects can't be dropped", "One table can be stored in several tablespaces at the same time", "A tablespace belongs to a schema"], "AB",
+      "A tablespace is a directory on disk shared by the whole instance, not part of a schema. A table (or a partition) lives in one tablespace."]
+  ]);
+  add("og-schema", [
+    ["s", "Which statement about schemas is false?",
+      ["CREATE USER also creates a schema with the same name", "search_path is \"$user\",public by default", "Two schemas can each contain a table with the same name", "One schema can belong to two databases at the same time"], "D",
+      "A schema lives inside one database. The first three were checked on openGauss 7.0."],
+    ["s", "Which object is NOT stored inside a schema?",
+      ["A table", "A view", "A sequence", "A tablespace"], "D",
+      "Tablespaces (like users and databases) belong to the whole instance."]
+  ]);
+  add("og-users", [
+    ["tf", "CREATE ROLE makes an account that can log in, exactly like CREATE USER.", false,
+      "A role made with CREATE ROLE has no LOGIN (checked: \"not permitted to login\"). CREATE USER = CREATE ROLE + LOGIN, plus a schema of the same name."],
+    ["s", "Which statement about users and roles is false?",
+      ["CREATE USER gives the new user the LOGIN attribute", "A role can be granted to a user", "DROP USER needs CASCADE if the user still owns objects", "Users change their own password with ALTER USER u PASSWORD 'new', without giving the old one"], "D",
+      "Your own password needs `ALTER USER u IDENTIFIED BY 'new' REPLACE 'old'` (checked: the old one is required)."],
+    ["m", "Which statements create a user who can log in?",
+      ["CREATE USER u1 PASSWORD 'Gauss@123';", "CREATE ROLE u1 LOGIN PASSWORD 'Gauss@123';", "CREATE ROLE u1 PASSWORD 'Gauss@123';", "CREATE SCHEMA u1;"], "AB",
+      "Without LOGIN, a role can't connect (checked)."],
+    ["m", "Which are shared by the whole instance rather than stored in one database?",
+      ["Users and roles", "Tablespaces", "Tables", "Schemas"], "AB",
+      "That's why `gs_dumpall -g` exports these global objects separately from each database's contents."]
+  ]);
+  add("og-password", [
+    ["tf", "After 10 wrong passwords, an openGauss account is locked for one hour by default.", false,
+      "password_lock_time is 1 day by default (checked). failed_login_attempts is 10."],
+    ["s", "Which statement about the default password policy is false?",
+      ["A password needs at least 8 characters", "It needs at least 3 of the 4 kinds: upper case, lower case, digits, special characters", "A password is valid for 90 days", "You can reuse an old password right after changing it"], "D",
+      "password_reuse_time is 60 days: an old password can't be reused within that time (checked)."]
+  ]);
+  add("og-access", [
+    ["s", "Which statement about connection limits is false?",
+      ["A change to max_connections needs a restart", "A limit of -1 means no limit", "CONNECTION LIMIT can be set for a single user", "A user's CONNECTION LIMIT can only be set when the user is created"], "D",
+      "ALTER USER u1 CONNECTION LIMIT 5; changes it later (checked)."],
+    ["m", "Which error messages tell you a connection limit was reached?",
+      ["too many connections for role \"u1\"", "too many connections for database \"d1\"", "The account has been locked.", "permission denied for schema public"], "AB",
+      "All four messages are real (checked), but the last two come from a locked account and a missing privilege."]
+  ]);
+  add("og-hba", [
+    ["m", "Which METHODs in pg_hba.conf decide without checking any password?",
+      ["trust", "reject", "sha256", "md5"], "AB",
+      "trust lets the client in, reject always refuses. sha256 and md5 check a password."]
+  ]);
+  add("og-remote-ssl", [
+    ["m", "Which parameters need a database restart after you change them?",
+      ["port", "max_connections", "ssl", "failed_login_attempts", "password_lock_time"], "ABC",
+      "port, max_connections and ssl are postmaster parameters (checked). The account-lock settings take effect with a reload."]
+  ]);
+  add("og-gsql", [
+    ["s", "Which gsql meta-command is paired with the wrong job?",
+      ["\\l: list databases", "\\du: list users and roles", "\\dt: list tables", "\\dn: list indexes"], "D",
+      "\\dn lists schemas (namespaces). Indexes are \\di."]
+  ]);
+  add("og-copy", [
+    ["s", "Which statement about exporting with \\copy is false?",
+      ["Text format separates columns with a tab by default", "CSV format separates columns with a comma", "Text format writes NULL as \\N", "CSV format writes NULL as \\N"], "D",
+      "CSV writes NULL as an empty field (checked)."],
+    ["m", "Which statements about COPY and \\copy are true?",
+      ["\\copy reads and writes files on the client machine", "COPY ... TO/FROM a file reads and writes files on the database server", "\\copy needs administrator rights", "COPY is a gsql meta-command"], "AB",
+      "\\copy is the gsql meta-command and works for any user with privileges on the table. COPY to a server file is for administrators: an ordinary user is refused with the hint \"Anyone can COPY to stdout or from stdin. gsql's \\copy command also works for anyone.\" (checked)"]
+  ]);
+  add("og-dump", [
+    ["tf", "gs_dump's default output format is the custom format (-F c).", false,
+      "The default is plain SQL text (-F p), checked. Plain dumps are restored with gsql -f; the others with gs_restore."],
+    ["s", "Which statement about logical backup is false?",
+      ["gs_dump exports one database", "gs_dumpall exports all databases plus global objects such as users", "gs_restore restores custom, directory and tar dumps", "gs_restore restores a plain-text (.sql) dump"], "D",
+      "A plain-text dump is just SQL: run it with `gsql -d db -f dump.sql`. gs_restore refuses it: \"input file appears to be a text format dump. Please use gsql.\" (checked)"],
+    ["m", "Which gs_dump output formats can gs_restore read?",
+      ["Custom (-F c)", "Directory (-F d)", "Tar (-F t)", "Plain text (-F p)", "A CSV file made with \\copy"], "ABC",
+      "Plain text is SQL for gsql; a CSV file is loaded with COPY or \\copy."]
+  ]);
+  add("og-highrisk", [
+    ["tf", "In openGauss, TRUNCATE can never be rolled back.", false,
+      "Inside a transaction (BEGIN … ROLLBACK) a TRUNCATE is undone (checked). Once committed it's final, so treat it as high-risk."]
+  ]);
+  add("og-partition", [
+    ["tf", "In an interval-partitioned table, inserting a value beyond the last partition fails.", false,
+      "Interval partitioning creates the missing partition automatically (checked: sys_p1). A plain range table without interval does fail."],
+    ["s", "Which statement about partitioned tables is false?",
+      ["A range partition's VALUES LESS THAN bound is exclusive", "Interval partitioning creates new partitions automatically", "Without interval, a row beyond every range partition is rejected", "You must query each partition by name; a SELECT on the table itself fails"], "D",
+      "You query the partitioned table as usual; openGauss reads only the partitions it needs (partition pruning)."]
+  ]);
+  add("og-sql-classes", [
+    ["s", "Which statement is NOT DDL?",
+      ["CREATE TABLE", "ALTER TABLE", "DROP INDEX", "SELECT"], "D",
+      "SELECT works with rows; openGauss lists it under DML."],
+    ["m", "Which are DCL statements?",
+      ["GRANT", "REVOKE", "SELECT", "CREATE"], "AB",
+      "DCL controls access. SELECT is DML; CREATE is DDL."]
+  ]);
+  add("og-types", [
+    ["tf", "VARCHAR(3) counts characters, so the two Chinese characters '中文' fit in it.", false,
+      "In openGauss's default mode VARCHAR(n) counts bytes; each of these characters takes 3 bytes in UTF-8, so '中文' is rejected (checked)."],
+    ["s", "Which statement about openGauss data types is false?",
+      ["TINYINT stores 0 to 255", "In the default (A) mode, DATE also keeps a time of day", "BOOLEAN stores true or false", "NUMERIC is an approximate floating-point type"], "D",
+      "NUMERIC (DECIMAL) is exact: use it for money. REAL and DOUBLE PRECISION are approximate."],
+    ["m", "Which values can a TINYINT column store?",
+      ["0", "255", "-1", "256"], "AB",
+      "openGauss TINYINT is unsigned, 0 to 255 (checked)."]
+  ]);
+  add("og-operators", [
+    ["tf", "In openGauss, 7/2 returns 3 because both numbers are integers.", false,
+      "The / operator returns 3.5 here; div(7, 2) returns 3 (both checked)."],
+    ["m", "Which are true in openGauss's default (A) compatibility mode?",
+      ["'' IS NULL is true", "'a' || NULL returns 'a'", "NULL = NULL is true", "count(*) skips rows that contain NULL"], "AB",
+      "NULL = NULL is NULL (unknown), not true; use IS NULL. count(*) counts every row; count(column) skips NULLs (checked)."]
+  ]);
+  add("og-functions", [
+    ["tf", "round(-2.5) returns -2 in openGauss.", false,
+      "It rounds half away from zero: round(-2.5) = -3 and round(2.5) = 3 (checked)."],
+    ["tf", "count(col) also counts the rows where col is NULL.", false,
+      "count(col) counts non-NULL values only; count(*) counts every row (checked: 3 rows with one NULL → 2 and 3)."],
+    ["m", "Which expressions return 3?",
+      ["ceil(2.1)", "floor(3.9)", "round(2.5)", "trunc(3.9)", "round(2.4)"], "ABCD",
+      "round(2.4) = 2. ceil goes up, floor goes down, trunc cuts the decimals off (checked)."],
+    ["m", "Which of these functions exist in openGauss 7.0?",
+      ["nvl", "coalesce", "nvl2", "months_between", "nullif"], "ABE",
+      "Checked: nvl, coalesce and nullif work; nvl2 and months_between give \"function does not exist\"."]
+  ]);
+  add("og-tables", [
+    ["m", "Which statements about sequences are true?",
+      ["A sequence with START 10 INCREMENT 5 returns 10, then 15", "A serial column creates a sequence for you", "nextval returns the same number on every call", "A sequence can only count up by 1"], "AB",
+      "Checked on openGauss 7.0. nextval moves the sequence on each call; INCREMENT can be any non-zero number, even negative."]
+  ]);
+  add("og-community", [
+    ["m", "Which statements about the openGauss community are true?",
+      ["openGauss uses the Mulan PSL v2 license", "Its source code is on Gitee", "SIGs (Special Interest Groups) own technical areas", "You sign the CLA before contributing code", "Only Huawei employees may submit code"], "ABCD",
+      "Anyone who signs the CLA can contribute: code, documentation, issues, reviews."]
+  ]);
+})();

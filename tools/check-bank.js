@@ -134,6 +134,50 @@ for (const p of PARTS) for (const d of DIRS) {
   expect(att.q[p.id].every((q) => q.dir === d), `practice ${p.name}/${d}: other direction`);
 }
 
+// ---------------------------------------------------------------- no repeats until a pool is used up
+// With a shared `seen`, a new set takes questions not given before. Only when a pool (one question
+// type of one direction, or one lesson for drills) has none left does it start over.
+{
+  const ids = (att) => att.parts.flatMap((id) => att.q[id].map((q) => q.id));
+  const runs = (make, max) => { const seen = {}, sets = []; for (let i = 0; i < max; i++) sets.push(ids(make(seen))); return sets; };
+  const disjoint = (sets) => { const all = sets.flat(); return new Set(all).size === all.length; };
+  // Practice sets of 10, per type and direction.
+  for (const p of PARTS) for (const d of DIRS) {
+    const pool = ALL.filter((q) => q.type === p.type && q.dir === d);
+    if (pool.length < 10) continue;
+    const full = Math.floor(pool.length / 10), cover = Math.ceil(pool.length / 10) + 1;
+    const sets = runs((seen) => G.build(BANK, { kind: "practice", parts: [p.id], dir: d, n: 10, seen }), cover + 3);
+    expect(disjoint(sets.slice(0, full)), `no-repeat practice ${p.name}/${d}: a question came back within the first ${full} sets`);
+    expect(new Set(sets.slice(0, cover).flat()).size === pool.length, `no-repeat practice ${p.name}/${d}: not every question was given within ${cover} sets`);
+    expect(sets.every((x) => x.length === 10), `no-repeat practice ${p.name}/${d}: a set after the restart has the wrong size`);
+  }
+  // Full exams: as many exams as the smallest quota pool allows share no question.
+  const fullExams = Math.min(...PARTS.flatMap((p) => Object.keys(p.quota).map((d) => Math.floor(have(p.type, d) / p.quota[d]))));
+  const exams = runs((seen) => G.build(BANK, { minutes: 60, seen }), fullExams + 5);
+  expect(fullExams < 1 || disjoint(exams.slice(0, fullExams)), `no-repeat exams: a question came back within the first ${fullExams} exams`);
+  expect(exams.every((x) => x.length === exams[0].length), "no-repeat exams: an exam after a restart has the wrong size");
+  // Drills on the lessons with more than 10 questions. Questions on the same fact (one group) never
+  // share a set, so a drill holds at most one question per fact (as before this feature), and a repeat
+  // is allowed only once fewer unseen facts are left than a set holds.
+  const unit = (q) => q.group || q.id;
+  [...new Set(ALL.map((q) => q.lesson).filter(Boolean))].forEach((id) => {
+    const pool = ALL.filter((q) => q.lesson === id);
+    if (pool.length <= 10) return;
+    const biggest = Math.max(1, ...Object.values(pool.reduce((m, q) => (m[unit(q)] = (m[unit(q)] || 0) + 1, m), {})));
+    const size = Math.min(10, new Set(pool.map(unit)).size);
+    const seen = {}, given = new Set();
+    for (let i = 0; i < Math.ceil(pool.length / size) + biggest + 1; i++) {
+      const before = new Set(Object.keys(seen));
+      const freshUnits = new Set(pool.filter((q) => !before.has(q.id)).map(unit)).size;
+      const got = ids(G.build(BANK, { kind: "practice", lesson: id, limit: 10, seen }));
+      if (freshUnits >= size) expect(got.every((x) => !before.has(x)), `no-repeat drill ${id}: set ${i + 1} repeats a question while unseen ones were left`);
+      expect(got.length === size, `no-repeat drill ${id}: set ${i + 1} has ${got.length} questions, not ${size}`);
+      got.forEach((x) => given.add(x));
+    }
+    expect(given.size === pool.length, `no-repeat drill ${id}: ${pool.length - given.size} question(s) never given`);
+  });
+}
+
 // ---------------------------------------------------------------- marking a full exam
 {
   const att = G.build(BANK, { minutes: 60 });

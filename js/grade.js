@@ -81,18 +81,34 @@
   // ------------------------------------------------------------ building an exam
   // Take n questions, filling each direction's quota first, in random order. Questions that
   // share a group never appear together; `taken` is shared by all the parts of one attempt.
-  function pick(pool, n, quota, taken) {
+  // `seen` (optional) maps question ids already given in earlier sets. Unseen questions come
+  // first; only when a pool (one direction's questions of this type, or the whole pool) has no
+  // unseen question left does that pool start over: its ids are cleared from `seen`. The
+  // questions chosen are then added to `seen`.
+  function pick(pool, n, quota, taken, seen) {
     var chosen = [];
     var ok = function (q) { return !taken.ids[q.id] && !(q.group && taken.groups[q.group]); };
     var take = function (q) { chosen.push(q); taken.ids[q.id] = 1; if (q.group) taken.groups[q.group] = 1; };
-    var mixed = shuffle(pool);
+    var fill = function (cands, need) {
+      var got = 0;
+      var add = function (q) { if (got < need && chosen.length < n && ok(q)) { take(q); got++; } };
+      if (!seen) { shuffle(cands).forEach(add); return; }
+      // Unseen questions first. Facts (groups) with the most unseen questions go first, so that when a
+      // pool is nearly used up its last questions are not all on one fact (only one per fact fits a set).
+      var fresh = cands.filter(function (q) { return !seen[q.id]; }), left = {};
+      fresh.forEach(function (q) { var u = q.group || q.id; left[u] = (left[u] || 0) + 1; });
+      shuffle(fresh).sort(function (a, b) { return left[b.group || b.id] - left[a.group || a.id]; }).forEach(add);
+      if (got >= need || chosen.length >= n) return;
+      // Not enough unseen questions. If none is left at all, this pool has been used up: start it over.
+      var unseenLeft = cands.some(function (q) { return !seen[q.id] && !taken.ids[q.id]; });
+      if (!unseenLeft) cands.forEach(function (q) { if (!taken.ids[q.id]) delete seen[q.id]; });
+      shuffle(cands).forEach(add);
+    };
     Object.keys(quota || {}).forEach(function (dir) {
-      var need = quota[dir];
-      mixed.forEach(function (q) {
-        if (need > 0 && chosen.length < n && q.dir === dir && ok(q)) { take(q); need--; }
-      });
+      fill(pool.filter(function (q) { return q.dir === dir; }), quota[dir]);
     });
-    mixed.forEach(function (q) { if (chosen.length < n && ok(q)) take(q); });
+    fill(pool, n - chosen.length);
+    if (seen) chosen.forEach(function (q) { seen[q.id] = 1; });
     return shuffle(chosen);
   }
 
@@ -106,13 +122,16 @@
   //   n                    - questions per part instead of the exam's number (practice)
   //   lesson               - only questions linked to this visual lesson (drill)
   //   limit                - at most this many questions in all, of any type (drill)
+  //   seen                 - ids given in earlier sets, used first-unseen and updated (see pick)
   // The direction quotas apply only to a full-size exam. A part with no questions is left out.
   function build(bank, opts) {
     opts = opts || {};
     var all = allQuestions(bank).filter(function (q) {
       return (!opts.dir || q.dir === opts.dir) && (!opts.lesson || q.lesson === opts.lesson);
     });
-    if (opts.limit) all = pick(all, opts.limit, {}, { ids: {}, groups: {} });
+    // A drill picks its questions here; the parts below then just take all of them.
+    if (opts.limit) all = pick(all, opts.limit, {}, { ids: {}, groups: {} }, opts.seen);
+    var seen = opts.limit ? null : opts.seen;
     var want = opts.parts || PARTS.map(function (p) { return p.id; });
     var att = {
       id: newId(), kind: opts.kind || "exam", dir: opts.dir || "", lesson: opts.lesson || "",
@@ -130,7 +149,7 @@
       var pool = all.filter(function (q) { return q.type === p.type; });
       var quota = opts.dir || opts.n || opts.limit ? {} : p.quota;
       var n = opts.limit ? pool.length : opts.n || p.n;
-      att.q[id] = pick(pool, n, quota, taken).map(snap);
+      att.q[id] = pick(pool, n, quota, taken, seen).map(snap);
       att.pts[id] = p.pts;
     });
     att.order = numbering(att);

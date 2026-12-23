@@ -20,6 +20,8 @@
   const SITE_NAME = E.name || "Mock exam";
   const EXAM_TITLE = E.examTitle || "Mock exam";
   const ALL = G.allQuestions(BANK);
+  // How many questions that match `keep` haven't been given yet in this browser.
+  const fresh = (keep) => ALL.filter((q) => keep(q) && !store.seen[q.id]).length;
   const count = (type, dir) => ALL.filter((q) => (!type || q.type === type) && (!dir || q.dir === dir)).length;
   const READY = PARTS.filter((p) => count(p.type)).map((p) => p.id); // parts with questions in the bank
   const TOTAL_Q = PARTS.reduce((s, p) => s + p.n, 0);
@@ -45,7 +47,8 @@
   function loadStore() {
     let s = {};
     try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { s = {}; }
-    return { current: s.current || null, history: s.history || [], practice: s.practice || null };
+    // seen: ids of questions already given in an exam, practice set or drill (new sets use unseen ones first).
+    return { current: s.current || null, history: s.history || [], practice: s.practice || null, seen: s.seen || {} };
   }
   let store = loadStore();
   let saveTimer = null;
@@ -217,6 +220,8 @@
       <section class="panel">
         <h2>Practise one question type</h2>
         <p>No timer, ${PRACTICE_N} questions at a time. Check each answer as you go and read why it's right. You can pick one direction on the practice page.</p>
+        <p class="muted small">No repeats: each new exam, practice set or drill gives you questions you haven't had yet. When a pool runs out, that pool starts over.
+          You've had <b>${ALL.length - fresh(() => true)}</b> of ${ALL.length} questions so far.${ALL.length - fresh(() => true) ? ' <button class="link small" data-act="reset-seen">Start over now</button>' : ""}</p>
         <div class="tiles">${PARTS.map((p, i) => `<a class="tile" href="#/practice/${p.id}">
           <span class="tile-part">Part ${ROMAN[i + 1]}</span><b>${esc(p.name)}</b>
           <small>${p.n} per exam · ${p.pts} points each</small><small class="count">${count(p.type)} in the bank</small></a>`).join("")}</div>
@@ -274,7 +279,7 @@
     if (!READY.length) return;
     const minutes = Number(document.getElementById("minutes").value) || 60;
     const conditions = document.getElementById("cond").checked;
-    store.current = G.build(BANK, { minutes, conditions });
+    store.current = G.build(BANK, { minutes, conditions, seen: store.seen });
     save(true);
     if (conditions && document.documentElement.requestFullscreen) {
       document.documentElement.requestFullscreen().catch(() => {});
@@ -625,7 +630,7 @@
 
   // A practice set on one lesson: up to PRACTICE_N questions of any type.
   function newDrill(id) {
-    store.practice = { lesson: id, dir: "", att: G.build(BANK, { kind: "practice", lesson: id, limit: PRACTICE_N }), checked: {} };
+    store.practice = { lesson: id, dir: "", att: G.build(BANK, { kind: "practice", lesson: id, limit: PRACTICE_N, seen: store.seen }), checked: {} };
     save(true);
   }
 
@@ -649,7 +654,7 @@
     app.innerHTML = `${topbar('<a href="#/">Home</a>')}
     <main class="wrap practice">
       ${crumb}
-      <div class="pbar"><div><h1>Drill: ${esc(l.title)}</h1><p class="muted">${att.order.length} of the ${n} question${n === 1 ? "" : "s"} on this concept · mixed question types · no timer</p></div>
+      <div class="pbar"><div><h1>Drill: ${esc(l.title)}</h1><p class="muted">${att.order.length} of the ${n} question${n === 1 ? "" : "s"} on this concept${n > PRACTICE_N ? ` · <b>${fresh((q) => q.lesson === id)}</b> not had yet` : ""} · mixed question types · no timer</p></div>
         <div class="pstats"><span>Checked <b>${done}</b> of ${att.order.length} · <b>${right}</b> correct</span>
         <button class="btn" data-act="check-all">Check all</button><button class="btn" data-act="new-set">${n > PRACTICE_N ? "New set" : "Shuffle again"}</button></div></div>
       <details class="visual study" data-lesson="${esc(id)}"><summary><span>Study the diagram first</span>${l.tricky ? '<span class="badge-tricky">Tricky</span>' : ""}</summary><div class="visual-slot"></div></details>
@@ -661,7 +666,7 @@
 
   // ------------------------------------------------------------ practice page
   function newPractice(part, dir) {
-    store.practice = { part, dir, att: G.build(BANK, { kind: "practice", parts: [part], dir, n: PRACTICE_N }), checked: {} };
+    store.practice = { part, dir, att: G.build(BANK, { kind: "practice", parts: [part], dir, n: PRACTICE_N, seen: store.seen }), checked: {} };
     save(true);
   }
 
@@ -672,7 +677,7 @@
     const dirPick = DIRS.length ? `<label class="field small">Direction
       <select id="pdir"><option value="">All directions (${count(p.type)})</option>${DIRS.map((d) => `<option value="${esc(d.id)}"${d.id === dir ? " selected" : ""}>${esc(d.name)} (${count(p.type, d.id)})</option>`).join("")}</select></label>` : "";
     const head = (stats) => `<div class="pbar">
-        <div><h1>Practice: ${esc(p.name)}</h1><p class="muted">${dir ? esc(dirName(dir)) : "All directions"} · no timer</p></div>
+        <div><h1>Practice: ${esc(p.name)}</h1><p class="muted">${dir ? esc(dirName(dir)) : "All directions"} · no timer · <b>${fresh((q) => q.type === p.type && (!dir || q.dir === dir))}</b> of ${count(p.type, dir)} not had yet</p></div>
         ${dirPick}${stats}</div>`;
     if (!count(p.type, dir)) {
       app.innerHTML = `${topbar('<a href="#/">Home</a>')}
@@ -841,6 +846,11 @@
       case "copy-disputes": {
         const target = markedAtt();
         if (target) copyText(disputeText(target));
+        return;
+      }
+      case "reset-seen": {
+        const ok = await confirmBox("Start over?", "<p>Every question counts as new again, so the next sets can include questions you've already had. Your scores are kept.</p>", "Start over", false);
+        if (ok) { store.seen = {}; save(true); renderHome(); }
         return;
       }
       case "clear-history": {

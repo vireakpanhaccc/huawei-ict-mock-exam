@@ -62,6 +62,7 @@ code.cwrap { white-space: normal; word-break: break-word; }
 .btn.small { padding: 4px 10px; font-size: .88rem; }
 .link { background: none; border: 0; padding: 0; color: var(--brand); text-decoration: underline; cursor: pointer; }
 .link.small { font-size: .88rem; }
+p.muted.small { font-size: .9rem; }
 .row-btns { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
 .row-btns.center { justify-content: center; margin: 30px 0 60px; }
 

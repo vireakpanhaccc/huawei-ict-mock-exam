@@ -1827,3 +1827,345 @@ window.BANK.openEuler = [
     options: ["Run make install anyway", "Install a compiler, e.g. `dnf install gcc`, then run ./configure again", "Delete the Makefile", "Run the program from the tar.gz file"],
     answer: "B", why: "configure checks that the tools and libraries the build needs are present. This exact error was reproduced on openEuler 24.03 by removing gcc." }
 ];
+
+// Balance pass (2026-12-23): more true/false questions whose answer is false, more "which is NOT / false"
+// questions, and multiple-answer questions with 2 of 4, 4 of 4, or 2 to 4 of 5 right options.
+// add(lesson, items): ["tf", q, answer, why] or ["s"|"m", q, options, answer, why]. The area comes from the
+// lesson's existing questions. Ids: oe-<lesson>-<type><n>, e.g. oe-umask-tf1.
+(function () {
+  var bank = window.BANK.openEuler, count = {}, area = {};
+  bank.forEach(function (q) { if (q.lesson && !area[q.lesson]) area[q.lesson] = q.area; });
+  function add(lesson, items) {
+    if (!area[lesson]) throw new Error("openEuler: no area for lesson " + lesson);
+    items.forEach(function (it) {
+      var t = it[0], key = "oe-" + lesson + "-" + t;
+      count[key] = (count[key] || 0) + 1;
+      var q = { id: key + count[key], type: t === "s" ? "single" : t === "m" ? "multi" : "tf", area: area[lesson], lesson: lesson, q: it[1] };
+      if (t === "tf") { q.answer = it[2]; q.why = it[3]; }
+      else { q.options = it[2]; q.answer = it[3]; q.why = it[4]; }
+      bank.push(q);
+    });
+  }
+
+  add("install", [
+    ["tf", "The x86_64 installation ISO can also be used to install openEuler on a Kunpeng (Arm) server.", false,
+      "The packages of different architectures are incompatible: download the aarch64 ISO for Kunpeng and the x86_64 ISO for x86."],
+    ["m", "According to the course, what must match when you choose which openEuler installation package to download?",
+      ["The processor architecture, e.g. x86_64 or aarch64", "The monitor's resolution", "The usage scenario, e.g. server, cloud computing or edge", "The keyboard layout"], "AC",
+      "Packages differ by architecture and by scenario. Resolution and keyboard are chosen during or after installation."]
+  ]);
+  add("login", [
+    ["s", "Which of the following is NOT a way to log in to an openEuler system?",
+      ["The local text console", "SSH from another computer", "The graphical login screen, if a desktop is installed", "Pinging the server's IP address"], "D",
+      "ping only tests whether the host answers (ICMP); it doesn't open a session."]
+  ]);
+  add("distro", [
+    ["m", "Which are openEuler community portals named in the course?",
+      ["gitee.com/openeuler (code, issues, pull requests)", "docs.openeuler.org (documentation)", "forum.openeuler.org (forum)", "quickissue.openeuler.org (quick issue search and submission)"], "ABCD",
+      "All four are in the course's table of main portals, along with the official site, the mailing lists and the WeChat account."]
+  ]);
+  add("licenses", [
+    ["s", "Which statement about the GPL is false?",
+      ["Distributed derivative works must also be released under the GPL", "People who receive the program must be able to get its source code", "You may sell GPL software", "You may distribute a modified binary and keep your changes to the source secret"], "D",
+      "GPL is a strict (copyleft) license: if you distribute the modified program, the modified source must be available too."]
+  ]);
+  add("man", [
+    ["s", "Which command does NOT show help for the ls command?",
+      ["man ls", "ls --help", "whatis ls", "ls -h"], "D",
+      "For ls, -h means human-readable sizes (used with -l). whatis gives a one-line description from the manual."]
+  ]);
+  add("fhs", [
+    ["s", "Which statement about the openEuler directory tree is false?",
+      ["/etc holds system configuration files", "/var/log holds log files", "/home holds ordinary users' home directories", "/root is the top of the whole directory tree"], "D",
+      "The top of the tree is / (the root directory). /root is only the home directory of the root user."]
+  ]);
+  add("paths", [
+    ["tf", "`cd ~` and `cd -` both take you to your home directory.", false,
+      "`cd ~` (or plain `cd`) goes home; `cd -` goes back to the previous directory you were in."]
+  ]);
+  add("file-ops", [
+    ["tf", "mv can rename a file, but it cannot move a file into another directory.", false,
+      "mv does both: `mv a.txt b.txt` renames, `mv a.txt /tmp/` moves."]
+  ]);
+  add("links", [
+    ["tf", "Deleting the original file breaks a hard link to it.", false,
+      "Hard links share the same inode: the data stays until the last link is removed. It's a soft (symbolic) link that breaks."],
+    ["tf", "A hard link can point to a directory or to a file on another file system.", false,
+      "Hard links work only for files, and only inside one file system. Soft links can do both."],
+    ["m", "Which statements about soft (symbolic) links are true?",
+      ["A soft link can point to a directory", "A soft link can point to a file on another file system", "A soft link shares the inode number of its target", "A soft link keeps working after its target is deleted"], "AB",
+      "A soft link has its own inode and stores the target's path, so it breaks when the target is removed."]
+  ]);
+  add("viewers", [
+    ["tf", "`tail -n +3 file` prints the last 3 lines of the file.", false,
+      "With a plus sign, tail starts AT line 3 and prints to the end. `tail -n 3` prints the last 3 lines."],
+    ["m", "Which commands print only the first 5 lines of file?",
+      ["head -n 5 file", "head -5 file", "tail -n 5 file", "sed -n '1,5p' file", "cat -n 5 file"], "ABD",
+      "tail prints the end of the file. `cat -n` numbers lines; it would treat 5 as a file name."]
+  ]);
+  add("find-locate", [
+    ["tf", "locate searches the disk at the moment you run it, so it always finds a file created a second ago.", false,
+      "locate searches a database built by updatedb (usually a scheduled task). Run updatedb first, or use find."],
+    ["m", "Which commands find files named report.txt anywhere under /home?",
+      ["find /home -name report.txt", "find /home -iname REPORT.TXT", "find report.txt /home", "grep -r report.txt /home"], "AB",
+      "-iname ignores case, so it matches too. find takes the path first; grep -r searches file contents, not names."]
+  ]);
+  add("tar-gzip", [
+    ["tf", "`tar -cvf backup.tar dir` compresses the archive with gzip.", false,
+      "-c only packs. Add -z for gzip (`tar -czvf backup.tar.gz dir`), -j for bzip2 or -J for xz."],
+    ["m", "Which commands produce a gzip-compressed archive of the directory dir?",
+      ["tar -czvf a.tar.gz dir", "tar -cJvf a.tar.xz dir", "tar -xzvf a.tar.gz", "tar -cvf - dir | gzip > a.tar.gz"], "AD",
+      "-J uses xz, not gzip; -x extracts. Piping tar's output (-f -) through gzip gives the same result as -z."]
+  ]);
+  add("vim-modes", [
+    ["tf", "In Vim you can type `:wq` straight from Insert mode to save and quit.", false,
+      "In Insert mode `:wq` is just typed into the file. Press Esc to return to Normal mode first; `:` then opens command-line mode."],
+    ["m", "Which keys switch Vim from Normal mode to Insert mode?",
+      ["i", "a", "o", "Esc", ":"], "ABC",
+      "i inserts before the cursor, a after it, o on a new line below. Esc goes back to Normal mode; `:` opens command-line mode."]
+  ]);
+  add("text-tools", [
+    ["s", "Which command and job are wrongly paired?",
+      ["cut: pick out fields or columns", "sort: put lines in order", "uniq: drop repeated lines that are next to each other", "wc: replace one character with another"], "D",
+      "wc counts lines, words and characters. tr replaces characters."],
+    ["m", "Which commands print only the user names (field 1) of /etc/passwd?",
+      ["cut -d: -f1 /etc/passwd", "awk -F: '{print $1}' /etc/passwd", "cut -f1 /etc/passwd", "wc -l /etc/passwd"], "AB",
+      "Without -d, cut splits on tabs; /etc/passwd has none, so `cut -f1` prints each whole line (checked). wc -l counts lines."]
+  ]);
+  add("users", [
+    ["tf", "`usermod -G wheel bob` adds bob to wheel and keeps all of his other supplementary groups.", false,
+      "-G on its own replaces the list of supplementary groups. Use `usermod -aG wheel bob` or `gpasswd -a bob wheel` to keep them."],
+    ["s", "Which file does NOT store user or group account information?",
+      ["/etc/passwd", "/etc/shadow", "/etc/group", "/etc/fstab"], "D",
+      "/etc/fstab lists the file systems to mount at boot."],
+    ["m", "On openEuler, which files get a new line when root runs `useradd bob`?",
+      ["/etc/passwd", "/etc/shadow", "/etc/group", "/etc/fstab", "/etc/gshadow"], "ABCE",
+      "useradd adds the account (passwd, shadow) and bob's private group (group, gshadow). Checked on openEuler 24.03."]
+  ]);
+  add("groups", [
+    ["tf", "A user's primary group is listed in the fourth field of /etc/group.", false,
+      "The primary group's GID is field 4 of /etc/passwd. Field 4 of /etc/group lists the group's supplementary members."],
+    ["m", "Which commands add bob to the group dev and keep his other groups?",
+      ["usermod -aG dev bob", "gpasswd -a bob dev", "usermod -G dev bob", "groupadd dev bob"], "AB",
+      "`usermod -G` without -a replaces bob's supplementary groups. groupadd creates a group."]
+  ]);
+  add("perm-bits", [
+    ["tf", "`chmod 644 file` lets the file's group write to it.", false,
+      "6 = rw- for the owner, 4 = r-- for the group, 4 = r-- for others."],
+    ["m", "After `chmod u=rwx,g=rx,o= f`, which statements are true?",
+      ["The mode is 750", "Others can read f", "The group can execute f", "The owner can't write f"], "AC",
+      "u=rwx → 7, g=rx → 5, o= (nothing) → 0. Checked: `ls -l` shows -rwxr-x---."]
+  ]);
+  add("perm-dir", [
+    ["tf", "To delete a file you need write permission on the file itself.", false,
+      "Deleting changes the directory's list of names, so you need w and x on the directory. The file's own permissions don't matter."],
+    ["m", "You have r-x (but not w) on a directory. What can you do there?",
+      ["List the files in it", "cd into it", "Create a new file in it", "Delete a file in it", "Rename a file in it"], "AB",
+      "Creating, deleting and renaming all change the directory's contents, so they need w."]
+  ]);
+  add("umask", [
+    ["tf", "With umask 022, a newly created regular file gets permissions 755.", false,
+      "Files start from 666, so 666 minus the 022 bits = 644. Directories start from 777 and get 755."],
+    ["m", "After `umask 027`, which statements are true?",
+      ["A new file gets 640", "A new directory gets 750", "A new file gets 750", "Others can read new files"], "AB",
+      "027 takes away w from the group and everything from others. Checked: touch → -rw-r-----, mkdir → drwxr-x---."]
+  ]);
+  add("sticky-acl", [
+    ["tf", "The sticky bit on /tmp stops users from creating files there.", false,
+      "Everyone can still create files in /tmp. The sticky bit stops users deleting or renaming files they don't own."],
+    ["m", "Which are special permission bits on Linux?",
+      ["SUID", "SGID", "The sticky bit", "ACL", "The x bit"], "ABC",
+      "ACLs are an extra permission list (setfacl/getfacl), not a bit; x is an ordinary permission bit."]
+  ]);
+  add("su-sudo", [
+    ["s", "Which statement about su and sudo is false?",
+      ["`su - user` starts a login shell with that user's environment", "sudo runs one command with another user's privileges", "The sudo rules are in /etc/sudoers, edited with visudo", "sudo asks for the root password"], "D",
+      "sudo asks for YOUR OWN password (and checks /etc/sudoers). su asks for the target user's password."],
+    ["m", "Which statements about sudo are true?",
+      ["It runs a command with another user's privileges, root by default", "It asks for the root password", "Which users may run which commands is set in /etc/sudoers", "It switches you to root until you log out"], "AC",
+      "sudo asks for your own password and only covers the command you give it."]
+  ]);
+  add("rpm-dnf", [
+    ["tf", "`rpm -ivh pkg.rpm` downloads and installs any missing dependencies automatically.", false,
+      "rpm only installs the file you give it and stops if dependencies are missing. dnf resolves and downloads them."],
+    ["s", "Which dnf command does NOT change the installed software?",
+      ["dnf install httpd", "dnf remove httpd", "dnf upgrade httpd", "dnf search httpd"], "D",
+      "search only looks up package names and summaries in the repository metadata."],
+    ["m", "Which commands list the installed packages?",
+      ["rpm -qa", "dnf list installed", "rpm -ivh", "dnf search"], "AB",
+      "rpm -ivh installs a package file; dnf search looks in the repositories."]
+  ]);
+  add("systemd", [
+    ["tf", "`systemctl enable httpd` starts httpd immediately.", false,
+      "enable only makes it start at every boot. Use `systemctl start httpd` now, or `systemctl enable --now httpd` for both."],
+    ["s", "Which of the following is NOT a systemd unit type?",
+      ["service", "target", "socket", "partition"], "D",
+      "Unit types include service, socket, target, mount, automount, timer, device, path, swap, slice and scope. Partitions are made with fdisk or parted."],
+    ["m", "Which commands make httpd start automatically at every boot?",
+      ["systemctl enable httpd", "systemctl start httpd", "systemctl enable --now httpd", "systemctl restart httpd"], "AC",
+      "start and restart only affect the running system; after a reboot the service would stay off."]
+  ]);
+  add("processes", [
+    ["tf", "A zombie process can be removed by running `kill -9` on the zombie's PID.", false,
+      "A zombie has already finished; only its entry is left until the parent collects it with wait(). Signals don't affect it: fix or end the parent instead."],
+    ["s", "Which of these letters is NOT a process state shown in the STAT column of ps?",
+      ["R", "S", "Z", "Q"], "D",
+      "R running or ready, S interruptible sleep, D uninterruptible sleep, T stopped, Z zombie."]
+  ]);
+  add("priority", [
+    ["tf", "A nice value of 19 gives a process the highest priority.", false,
+      "Nice values run from −20 (highest priority) to 19 (lowest). A \"nice\" process gives way to others."]
+  ]);
+  add("jobs-signals", [
+    ["tf", "`kill PID` sends SIGKILL (9) by default.", false,
+      "Plain kill sends SIGTERM (15), which a program can catch to clean up. `kill -9` sends SIGKILL."],
+    ["s", "Which statement about signals is false?",
+      ["Ctrl+C sends SIGINT to the foreground job", "`kill -9` sends SIGKILL", "Ctrl+Z sends SIGTSTP and stops the job", "A program can catch and ignore SIGKILL"], "D",
+      "SIGKILL and SIGSTOP can't be caught, blocked or ignored: the kernel acts on them directly."]
+  ]);
+  add("at-cron", [
+    ["tf", "The crontab line `30 2 * * 1 /bin/backup.sh` runs the script at 1:30 every day.", false,
+      "Fields: minute hour day-of-month month day-of-week. So it runs at 02:30 every Monday."],
+    ["s", "Which statement about cron is false?",
+      ["The five time fields are minute, hour, day of month, month, day of week", "`crontab -e` edits the current user's table", "`crontab -l` lists it", "`*/15` in the hour field means every 15 minutes"], "D",
+      "In the hour field */15 means every 15 hours (hours 0 and 15). Every 15 minutes is `*/15` in the minute field."],
+    ["m", "Which crontab lines run a job at 08:00 on every weekday (Monday to Friday)?",
+      ["0 8 * * 1-5 job", "0 8 * * 1,2,3,4,5 job", "8 0 * * 1-5 job", "0 8 1-5 * * job"], "AB",
+      "C runs at 00:08. D runs on days 1 to 5 of each month, whatever the weekday."]
+  ]);
+  add("storage-layers", [
+    ["s", "Which order is right when you add a new disk and use it?",
+      ["Format → partition → mount", "Partition → format (make a file system) → mount", "Mount → partition → format", "Partition → mount → format"], "B",
+      "Cut the disk into partitions, put a file system on one (mkfs), then attach it to a directory (mount)."]
+  ]);
+  add("partitions", [
+    ["tf", "An MBR disk can have up to four extended partitions.", false,
+      "MBR allows four primary partitions, or three primary + one extended. The extended one holds the logical partitions (5, 6, …)."],
+    ["s", "Which statement about GPT is false?",
+      ["It supports disks bigger than 2 TB", "It allows up to 128 partitions by default", "It keeps a backup partition table at the end of the disk", "It needs an extended partition to have more than four partitions"], "D",
+      "Extended and logical partitions are an MBR workaround. GPT has no such limit."]
+  ]);
+  add("disk-naming", [
+    ["s", "Which device name is a whole disk, NOT a partition?",
+      ["/dev/sda1", "/dev/vdb2", "/dev/nvme0n1p1", "/dev/nvme0n1"], "D",
+      "NVMe: nvme0 = controller, n1 = namespace (the disk), p1 = partition 1."]
+  ]);
+  add("format-mount", [
+    ["tf", "A file system mounted with the mount command is mounted again automatically after a reboot.", false,
+      "mount lasts until reboot. Add a line to /etc/fstab (and test it with `mount -a`) to mount it at every boot."],
+    ["s", "Which is NOT one of the six fields of an /etc/fstab line?",
+      ["The device (or its UUID)", "The mount point", "The file system type", "The owner's UID"], "D",
+      "The six fields: device, mount point, type, options, dump, fsck order."],
+    ["m", "Which commands create an ext4 file system on /dev/sdb1?",
+      ["mkfs -t ext4 /dev/sdb1", "mkfs.ext4 /dev/sdb1", "mount -t ext4 /dev/sdb1 /data", "fdisk /dev/sdb1"], "AB",
+      "mount attaches an existing file system; fdisk edits partition tables."]
+  ]);
+  add("lvm", [
+    ["s", "Which of these is NOT an LVM command?",
+      ["pvcreate", "vgextend", "lvreduce", "lvformat"], "D",
+      "There's no lvformat: you put a file system on a logical volume with mkfs, like on a partition."],
+    ["m", "Which commands show information about LVM objects?",
+      ["pvdisplay", "vgdisplay", "lvdisplay", "lvs", "mkfs.xfs"], "ABCD",
+      "pvs, vgs and lvs give short tables; the display commands give details. mkfs.xfs makes a file system."]
+  ]);
+  add("lvm-resize", [
+    ["tf", "Right after `lvextend -L +5G /dev/vg1/lv1`, df shows the file system 5 GB bigger.", false,
+      "lvextend grows the volume, not the file system on it. Then run resize2fs (ext4) or xfs_growfs (XFS), or use `lvextend -r`."],
+    ["tf", "An XFS file system can be shrunk with xfs_growfs.", false,
+      "XFS can only grow. To make it smaller you back up, re-create it and restore. ext4 can shrink (unmounted, with resize2fs)."]
+  ]);
+  add("nmcli", [
+    ["tf", "A change made with `nmcli connection modify` takes effect on the running interface immediately, with nothing else to do.", false,
+      "modify only changes the saved connection. Run `nmcli connection up <name>` to apply it (no reboot needed)."]
+  ]);
+  add("nic-names", [
+    ["s", "Which interface name is NOT a predictable (systemd/udev) name?",
+      ["eno1", "ens33", "enp0s3", "eth0"], "D",
+      "eth0 is the old kernel naming, used only when no predictable rule applies."]
+  ]);
+  add("net-models", [
+    ["tf", "UDP resends lost packets automatically.", false,
+      "That's TCP. UDP has no connection, acknowledgement or resending, so it has less overhead."],
+    ["m", "Which protocols belong to the transport layer?",
+      ["TCP", "UDP", "IP", "ICMP"], "AB",
+      "IP and ICMP are network-layer (layer 3) protocols."]
+  ]);
+  add("redirection", [
+    ["tf", "`cmd 2> file` sends both normal output and error messages to file.", false,
+      "2> redirects only stderr. Use `cmd &> file` or `cmd > file 2>&1` for both."],
+    ["s", "Which of these does NOT save the error messages in out.txt?",
+      ["cmd &> out.txt", "cmd > out.txt 2>&1", "cmd 2> out.txt", "cmd > out.txt"], "D",
+      "> alone redirects only stdout (stream 1); the errors still go to the screen."],
+    ["m", "Which commands send BOTH stdout and stderr to all.log?",
+      ["cmd &> all.log", "cmd > all.log 2>&1", "cmd 2>&1 > all.log", "cmd 2> all.log"], "AB",
+      "Order matters: in C, 2>&1 copies stderr to where stdout points at that moment (the screen), and only then is stdout moved to the file (checked)."]
+  ]);
+  add("variables", [
+    ["tf", "In Bash, `name = Tom` (with spaces around =) puts Tom into the variable name.", false,
+      "With spaces, Bash runs a command called name with the arguments = and Tom. Write `name=Tom`."],
+    ["s", "Which is NOT a valid Bash variable name?",
+      ["my_var", "_tmp", "VAR2", "2var"], "D",
+      "Names use letters, digits and underscores, and must not start with a digit."],
+    ["m", "Which commands print the value of the variable name?",
+      ["echo $name", "echo ${name}", "echo '$name'", "echo \"$name\"", "echo \\$name"], "ABD",
+      "Single quotes and a backslash stop expansion, so they print the text $name (checked)."]
+  ]);
+  add("arithmetic", [
+    ["s", "Which command does NOT print 5?",
+      ["echo $((2+3))", "echo $[2+3]", "expr 2 + 3", "echo 2+3"], "D",
+      "Without $(( )), $[ ] or expr, Bash treats 2+3 as plain text (checked)."],
+    ["m", "Which commands print 2 (whole-number division of 7 by 3)?",
+      ["echo $((7/3))", "echo $[7/3]", "expr 7 / 3", "let x=7/3; echo $x", "echo 7/3"], "ABCD",
+      "Bash arithmetic uses integers only and drops the remainder. echo 7/3 prints the text (checked)."]
+  ]);
+  add("conditions-loops", [
+    ["tf", "`[ $a -gt 5 ]` compares $a with 5 as text, in alphabetical order.", false,
+      "-gt, -lt, -eq, -ne, -ge and -le compare integers. = and != compare strings."],
+    ["s", "Which test does NOT check a file or directory?",
+      ["[ -f /etc/hosts ]", "[ -d /tmp ]", "[ -e /var/log ]", "[ -z \"$name\" ]"], "D",
+      "-z is true when a string is empty. -f regular file, -d directory, -e exists."],
+    ["m", "Which commands print 1, 2 and 3, one per line?",
+      ["for i in 1 2 3; do echo $i; done", "for i in {1..3}; do echo $i; done", "for ((i=1; i<=3; i++)); do echo $i; done", "seq 3"], "ABCD",
+      "All four print the same three lines (checked)."]
+  ]);
+  add("script-run", [
+    ["tf", "A shell script must end in .sh, or Bash refuses to run it.", false,
+      "Linux doesn't care about extensions. A script needs execute permission (or `bash script`), and the #! line picks the interpreter."]
+  ]);
+  add("mem-paging", [
+    ["m", "Which statements about the MMU and the TLB are true?",
+      ["The MMU is hardware in the CPU", "The TLB caches recent address translations", "The TLB is a file on disk", "The MMU is a kernel configuration file"], "AB",
+      "The page tables themselves live in RAM and are kept by the kernel; the MMU and TLB are part of the CPU."]
+  ]);
+  add("scheduling", [
+    ["m", "Which of these are normal (not real-time) Linux scheduling policies?",
+      ["SCHED_OTHER", "SCHED_BATCH", "SCHED_IDLE", "SCHED_FIFO", "SCHED_RR"], "ABC",
+      "SCHED_FIFO and SCHED_RR are the real-time policies; they always run before normal ones."]
+  ]);
+  add("sync-ipc", [
+    ["m", "Which IPC methods work only between processes on the same host?",
+      ["Pipe", "Shared memory", "Message queue", "Socket", "Named pipe (FIFO)"], "ABCE",
+      "Sockets work locally and over the network."]
+  ]);
+  add("perf-monitor", [
+    ["tf", "A load average of 4.0 on an 8-CPU server means the server is overloaded.", false,
+      "Compare the load with the number of CPUs: 4 on 8 CPUs is about half busy. Overload starts when the load stays above the CPU count."],
+    ["m", "Which help you find a disk I/O bottleneck?",
+      ["iostat -x", "iotop", "The wa value in top", "ss -s", "free -h"], "ABC",
+      "ss -s summarizes sockets; free -h shows memory."]
+  ]);
+  add("kunpeng-arch", [
+    ["tf", "The Kunpeng 920 uses the x86-64 instruction set, so x86 programs run on it unchanged.", false,
+      "Kunpeng 920 is an Armv8.2 (aarch64) processor. x86 binaries must be recompiled, or replaced with Arm builds."],
+    ["s", "Which of the following is NOT a feature of the Kunpeng 920?",
+      ["Armv8.2 architecture", "Up to 64 cores", "8 DDR4 memory channels", "Runs x86 binaries natively"], "D",
+      "Native code built for x86 has to be rebuilt for aarch64."],
+    ["m", "Which statements about NUMA on a 2-socket Kunpeng 920 server are true?",
+      ["Each compute die is a NUMA node", "Memory on the local node is faster than memory on another node", "All memory is equally fast from every core", "NUMA only exists on x86 servers"], "AB",
+      "A 2-socket, 64-core server shows 4 NUMA nodes. numactl can keep a program and its memory on one node."]
+  ]);
+  add("images", [
+    ["tf", "An iSula image is a running container with a writable layer.", false,
+      "An image is a read-only template. A container is an instance of it, with its own read/write layer on top."]
+  ]);
+})();

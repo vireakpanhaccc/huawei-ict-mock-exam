@@ -231,3 +231,124 @@ window.BANK.kunpeng = [
 
   ]);
 })();
+
+// Balance pass (2026-12-23): more "false" true/false questions, more "which is NOT / false" questions, and
+// multiple-answer questions with 2 of 4, 4 of 4 or 2 to 4 of 5 right options. Ids: kp-bal-<lesson>-<type><n>.
+(function () {
+  var bank = window.BANK.kunpeng, count = {}, area = {};
+  bank.forEach(function (q) { if (q.lesson && !area[q.lesson]) area[q.lesson] = q.area; });
+  function add(lesson, items) {
+    if (!area[lesson]) throw new Error("kunpeng: no area for lesson " + lesson);
+    items.forEach(function (it) {
+      var t = it[0], key = "kp-bal-" + lesson.replace(/^kp-/, "") + "-" + t;
+      count[key] = (count[key] || 0) + 1;
+      var q = { id: key + count[key], type: t === "s" ? "single" : t === "m" ? "multi" : "tf", area: area[lesson], lesson: lesson, q: it[1] };
+      if (t === "tf") { q.answer = it[2]; q.why = it[3]; }
+      else { q.options = it[2]; q.answer = it[3]; q.why = it[4]; }
+      bank.push(q);
+    });
+  }
+
+  add("kp-computer", [
+    ["tf", "The Kunpeng 920 is a CISC processor, like x86.", false,
+      "Kunpeng is Arm-based, which is RISC: fixed-length instructions and a load/store design. x86 is CISC."],
+    ["s", "Which of these is NOT one of the main parts of the von Neumann computer model?",
+      ["The processor (arithmetic/logic unit and control unit)", "Memory", "Input and output devices", "The compiler"], "D",
+      "A compiler is software that turns source code into machine code before the program runs."],
+    ["s", "Which of these languages is NOT normally compiled to machine code before it runs?",
+      ["C", "C++", "Fortran", "Python"], "D",
+      "Python source is run by an interpreter, so the script itself usually needs no porting; its native extensions do."],
+    ["m", "Which of these are RISC architectures?",
+      ["Arm (as in Kunpeng)", "RISC-V", "x86-64", "IA-32", "The Intel 8086"], "AB",
+      "x86-64, IA-32 and the 8086 are all CISC x86 designs."]
+  ]);
+  add("kp-hardware", [
+    ["tf", "TaiShan servers use Intel Xeon processors.", false,
+      "TaiShan servers are built on Kunpeng (Arm) processors."],
+    ["s", "Which statement about TaiShan 200 models is false?",
+      ["2280 is the balanced 2U, 2-socket model", "5280 is the storage model with many drives", "X6000 is high-density, with 4 nodes in 2U", "1280 is the 4-socket high-performance model"], "D",
+      "The 4-socket high-performance model is the 2480. The 1280 is a 1U high-density server."],
+    ["m", "Which belong to the Kunpeng computing stack described in the course?",
+      ["Kunpeng processors", "TaiShan servers", "openEuler", "openGauss"], "ABCD",
+      "Processors and servers at the bottom, openEuler as the operating system and openGauss as the database, with partner applications on top."]
+  ]);
+  add("kp-software", [
+    ["tf", "openLooKeng is the operating system of the Kunpeng software stack.", false,
+      "openLooKeng is a data query engine. The operating system is openEuler; the database is openGauss."]
+  ]);
+  add("kp-workflow", [
+    ["tf", "Once the code compiles on Kunpeng, the port is finished.", false,
+      "Compiling is only stage 2. After it come function verification, performance tuning and then commercial use."],
+    ["s", "Which of these is NOT one of the five porting stages?",
+      ["Technical analysis", "Compile and port", "Verify function", "Rewrite the application in Java"], "D",
+      "The five stages: technical analysis → compile and port → verify function → tune performance → commercial use."]
+  ]);
+  add("kp-packages", [
+    ["tf", "A Python wheel that contains a C extension built for x86_64 can be installed and run on aarch64.", false,
+      "The compiled .so inside is x86 machine code. Get an aarch64 wheel or build the extension on Arm."],
+    ["tf", "A Java program made only of Java code must be rewritten before it can run on Kunpeng.", false,
+      "Bytecode runs on any compatible JVM, so an Arm JDK runs it. Only bundled native parts (JNI .so files) need Arm builds."],
+    ["s", "Which statement about Java on Kunpeng is false?",
+      ["Pure Java bytecode runs on an Arm JDK unchanged", "JNI native libraries (.so) need Arm builds", "Setting -Xms equal to -Xmx avoids resizing the heap", "The .class files must be recompiled specially for Arm"], "D",
+      "Bytecode is architecture-independent. The JVM underneath is what's built for Arm."],
+    ["m", "Which of these can usually run on Kunpeng without being recompiled?",
+      ["A pure Python script", "A .jar file with only Java code", "A shell script", "An x86_64 ELF binary", "A Python wheel with an x86_64 .so inside"], "ABC",
+      "Anything containing x86 machine code must be rebuilt for aarch64."],
+    ["m", "Which describe an RPM package built for Kunpeng?",
+      ["Its file name ends in .aarch64.rpm", "`rpm -qp --qf '%{ARCH}' pkg.rpm` prints aarch64", "It installs on x86_64 openEuler", "Its file name ends in .noarch.rpm"], "AB",
+      "noarch packages hold no machine code (scripts, data) and install anywhere; an aarch64 package won't install on x86_64."],
+    ["m", "Which commands tell you the architecture of the system or of a program?",
+      ["uname -m", "file -L /bin/ls", "free -h", "df -h"], "AB",
+      "On Kunpeng: aarch64, and \"ELF 64-bit LSB pie executable, ARM aarch64\" (checked)."]
+  ]);
+  add("kp-native", [
+    ["tf", "With GCC on Kunpeng (aarch64), a plain char is signed by default, just like on x86.", false,
+      "On aarch64 char is unsigned by default: (char)200 stays 200 (checked). Build with -fsigned-char to match x86."],
+    ["tf", "x86 SSE intrinsics from immintrin.h compile unchanged on Kunpeng.", false,
+      "immintrin.h doesn't exist on aarch64 (checked). Rewrite with NEON (arm_neon.h) or portable code."],
+    ["tf", "GCC on aarch64 accepts the -m64 option, as on x86.", false,
+      "It rejects it: \"unrecognized command-line option\" (checked). Remove x86-only flags such as -m64 and -msse2."],
+    ["tf", "On aarch64 openEuler, `sizeof(long)` is 4 bytes.", false,
+      "aarch64 Linux uses LP64: long and pointers are 8 bytes (checked)."],
+    ["s", "Which statement about porting C/C++ to Kunpeng is false?",
+      ["char is unsigned by default on aarch64", "x86 inline assembly must be rewritten", "SSE/AVX intrinsics need NEON or portable replacements", "Code with no assembly and no intrinsics runs without being recompiled"], "D",
+      "All C/C++ code must be recompiled for aarch64: the x86 binary contains x86 machine code."],
+    ["m", "On Kunpeng, `char c = 200; printf(\"%d\", c);` is compiled with GCC. Which are true?",
+      ["It prints 200 with the default options", "It prints -56 when built with -fsigned-char", "It prints -56 with the default options", "It fails to compile"], "AB",
+      "Checked with GCC 12 on openEuler aarch64."],
+    ["m", "Which GCC options does GCC on aarch64 reject?",
+      ["-m64", "-msse2", "-O2", "-march=armv8.2-a"], "AB",
+      "-O2 is an optimization level for every target; -march=armv8.2-a selects the Kunpeng 920's architecture (checked)."],
+    ["m", "Which are true on aarch64 openEuler?",
+      ["long is 8 bytes", "Pointers are 8 bytes", "long double is 16 bytes", "int is 4 bytes", "char is signed by default"], "ABCD",
+      "Checked with GCC 12. char is unsigned by default on aarch64."]
+  ]);
+  add("kp-other-languages", [
+    ["tf", "Rust programs can't be built for aarch64 Linux.", false,
+      "Rust supports it: the target is aarch64-unknown-linux-gnu, and cargo builds natively on a Kunpeng server."]
+  ]);
+  add("kp-devkit", [
+    ["tf", "System Profiler is the DevKit tool that scans source code for x86 assembly to rewrite.", false,
+      "That's Porting Advisor. System Profiler collects performance data and finds hotspot functions."],
+    ["m", "What can Java Profiler show about a running Java program?",
+      ["Heap memory use", "Garbage collection (GC) activity", "Threads", "x86 assembly that must be rewritten", "The disk partition table"], "ABC",
+      "It also finds hot methods. Porting Advisor handles source porting; disk layout isn't a profiler's job."]
+  ]);
+  add("kp-testing", [
+    ["tf", "To save time when tuning, change several parameters at once and measure only at the end.", false,
+      "Change one thing at a time and re-run the same test. Otherwise you can't tell which change helped or hurt."]
+  ]);
+  add("kp-tuning", [
+    ["s", "Which tool and job are wrongly paired?",
+      ["taskset: bind a process to CPU cores", "numactl: control NUMA placement", "ethtool: view and set NIC settings", "iostat: count network packets"], "D",
+      "iostat reports disk (block device) I/O. For network traffic use sar -n DEV or ip -s link."],
+    ["m", "All of a NIC's interrupts land on one CPU core, which becomes the bottleneck. Which actions help?",
+      ["Enable NIC multi-queue", "Spread or bind the interrupts across several cores", "Make the swap partition bigger", "Change the disk I/O scheduler"], "AB",
+      "Swap and the disk scheduler are memory and storage settings; they don't touch network interrupts."]
+  ]);
+  add("kp-computer", [
+    ["s", "Which is NOT an advantage of the Arm (RISC) design for servers?",
+      ["Fixed-length instructions are simple to decode", "Low power per core", "Many cores fit on one chip", "It runs x86 binaries natively"], "D",
+      "Arm processors run Arm code; x86 software must be ported."]
+  ]);
+})();
